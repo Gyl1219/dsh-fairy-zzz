@@ -1071,8 +1071,113 @@ window.__ModuleLoader__.load({
       "--dsw-radius-sm": "6px",
       "--dsw-radius-xs": "3px",
     }
+    /* 宿主深色主题下的其余设计 token（v2.2.2）：baseTokens 只覆盖了插件用到的核心项，
+       --dsw-alias-bg-module-platform / --dsw-alias-card-fill 等仍会跟随 Windows 浅色变成白底，
+       导致设置页按钮、卡片出现白底浅字。这里把宿主深色主题的实际值补齐，再和 baseTokens
+       一起写进 overrideTokens，固定深色就完整了。 */
+    const hostDarkTokens = {
+      "--dsw-alias-bg-document-preview": "#151517",
+      "--dsw-alias-bg-layer-3": "#353638",
+      "--dsw-alias-bg-mask-1": "#00000080",
+      "--dsw-alias-bg-mask-2": "#0003",
+      "--dsw-alias-bg-mask-drop": "#272730b3",
+      "--dsw-alias-bg-module-platform": "#353638",
+      "--dsw-alias-bg-multi-select": "#212123",
+      "--dsw-alias-bg-skeleton": "#ffffff14",
+      "--dsw-alias-border-inverted": "#ffffff0f",
+      "--dsw-alias-border-inverted2": "#ffffff14",
+      "--dsw-alias-border-l2-darkmode-thin": "#ffffff0f",
+      "--dsw-alias-brand-primary-invert": "#f9fafb",
+      "--dsw-alias-brand-primary-new-colorprimary-new-color": "#5686fe",
+      "--dsw-alias-brand-text": "#f9fafb",
+      "--dsw-alias-button-contrast-fill": "#f9fafb",
+      "--dsw-alias-button-floating-fill": "#2c2c2e",
+      "--dsw-alias-button-floating-hover": "#353638",
+      "--dsw-alias-button-ghost-active-border": "#81858c",
+      "--dsw-alias-button-ghost-active-fill": "#43454a",
+      "--dsw-alias-button-ghost-active-hover": "#61666b",
+      "--dsw-alias-button-primary-dimmed": "#43454a",
+      "--dsw-alias-card-fill": "#212123",
+      "--dsw-alias-card-fill-hover": "#292929",
+      "--dsw-alias-card-tile-fill": "color-mix(in srgb, #fff 5%, transparent)",
+      "--dsw-alias-code-diff-added": "#22c55e1f",
+      "--dsw-alias-code-diff-deleted": "#f25a5a1f",
+      "--dsw-alias-file-diff-added-bg": "#1f3124",
+      "--dsw-alias-file-diff-added-gutter": "#132016",
+      "--dsw-alias-file-diff-added-marker": "#41c977",
+      "--dsw-alias-file-diff-deleted-bg": "#3c1f1b",
+      "--dsw-alias-file-diff-deleted-gutter": "#28130e",
+      "--dsw-alias-file-diff-deleted-marker": "#fa423e",
+      "--dsw-alias-illustration-background": "#2c2c2e",
+      "--dsw-alias-illustration-backing": "#43454a",
+      "--dsw-alias-illustration-detail": "#81858c",
+      "--dsw-alias-illustration-inset": "#43454a",
+      "--dsw-alias-illustration-shadow": "#43454a",
+      "--dsw-alias-illustration-surface": "#61666b",
+      "--dsw-alias-interactive-bg-active": "#ffffff24",
+      "--dsw-alias-interactive-bg-hover-accent": "#ffffff3d",
+      "--dsw-alias-interactive-bg-hover-danger": "#f25a5a26",
+      "--dsw-alias-json-tree-hover": "#e8eaed0d",
+      "--dsw-alias-json-tree-icon": "#9aa0a6",
+      "--dsw-alias-json-tree-keyword": "#99c8ff",
+      "--dsw-alias-json-tree-number": "#99c8ff",
+      "--dsw-alias-json-tree-property": "#5db0d7",
+      "--dsw-alias-json-tree-punctuation": "#e8eaed",
+      "--dsw-alias-json-tree-string": "#f28b82",
+      "--dsw-alias-label-caption": "#81858c",
+      "--dsw-alias-label-deep-diving": "color-mix(in srgb, #5686fe 55%, #adb2b8)",
+      "--dsw-alias-label-deep-diving-shimmer": "color-mix(in srgb, #93c5fd 65%, #7aaaff)",
+      "--dsw-alias-label-dimmed": "#43454a",
+      "--dsw-alias-label-document-preview": "#cfd3d6",
+      "--dsw-alias-label-primary-bluish": "#f9fafb",
+      "--dsw-alias-label-primary-dimmed": "#ebeef2",
+      "--dsw-alias-label-primary-inverted": "#353638",
+      "--dsw-alias-label-shimmer": "color-mix(in srgb, #fff 45%, transparent)",
+      "--dsw-alias-link": "#7aaaff",
+      "--dsw-alias-markdown-citation": "#353638",
+      "--dsw-alias-markdown-code-block-banner": "#2c2c2e",
+      "--dsw-alias-markdown-code-segment-selected": "#353638",
+      "--dsw-alias-markdown-code-segment-unselected": "#1b1b1c",
+      "--dsw-alias-markdown-inline-code": "#292929",
+      "--dsw-alias-markdown-placeholder": "#2c2c2e",
+      "--dsw-alias-markdown-tag": "#2c2c2e",
+      "--dsw-alias-menu-group-header-fill": "#303136f0",
+      "--dsw-alias-menu-icon": "#ebeef2",
+      "--dsw-alias-onboarding-card-fill": "color-mix(in srgb, #2c2c2e 80%, transparent)",
+      "--dsw-alias-onboarding-checkbox-border": "rgba(255,255,255,0.16)",
+      "--dsw-alias-onboarding-secondary-fill": "#48494c",
+      "--dsw-alias-scrollbar-bg-l1": "#3c3c3d",
+      "--dsw-alias-scrollbar-hover-l1": "#545557",
+      "--dsw-alias-state-done-primary": "#a78bfa",
+      "--dsw-alias-state-success-tertiary": "#233c2c",
+      "--dsw-alias-state-warn-tertiary": "#27241f",
+      "--dsw-alias-switch-thumb": "#adb2b8",
+      "--dsw-alias-toast-bg": "#43454a",
+      "--dsw-alias-tooltip-bg": "#43454a",
+      "--dsw-alias-tooltip-key-bg": "color-mix(in srgb, #43454a, white 18%)",
+      "--dsw-alias-turn-trigger-bg": "rgba(255,255,255,0.06)",
+      "--dsw-alias-turn-trigger-bg-hover": "#ffffff24",
+      "--dsw-linear-gradient-think": "linear-gradient(180deg, #151517 20.19%, #15151700 100%)",
+      "--dsw-linear-think-select": "linear-gradient(180deg, #232325 20.19%, #23232500 100%)",
+      "--dsw-menu-surface-fill": "#303136a3",
+      "--dsw-specific-bubble-highlight": "#43454a",
+      "--dsw-specific-guide-hero": "#3c3c3d",
+      "--dsw-specific-login-input": "#1b1b1c",
+      "--dsw-specific-menu": "#303136a3",
+      "--dsw-specific-sidebar-nav-item-active-accent": "#353638",
+      "--dsw-specific-sidebar-right-flash": "#fff",
+      "--dsw-specific-tip": "#353638",
+      "--dsw-static-neutral-bluish-60": "#f9fafb",
+    }
+    /* v2.2.2（Windows 浅色下的黑字黑底）：插件从 v1.7.5 起就把外观钉死在深色
+       （html[data-fz3-theme="dark"] + 深色画布），但宿主跟随 Windows 浅色时仍会把
+       light 主题的 token 写到 body 上：label-primary #101110、bubble #fff……插件再把
+       画布/对话区铺成 #0a0a0a，正文、任务卡、设置页按钮就成了黑字黑底 / 白底浅字。
+       这里把 light 槽位也填成宿主深色值，让「固定深色」真正落到全部宿主 token 上；
+       等浅色皮肤做完、theme-watch 恢复跟随后，再换回 lightTokens。 */
+    const darkTokens = Object.assign({}, baseTokens, hostDarkTokens)
     const TOKENS = {}
-    for (const key of Object.keys(baseTokens)) TOKENS[key] = { light: lightTokens[key] || baseTokens[key], dark: baseTokens[key] }
+    for (const key of Object.keys(darkTokens)) TOKENS[key] = { light: darkTokens[key], dark: darkTokens[key] }
 
     /* ------------------------------------------------------------------ *
      * 样式
@@ -1101,7 +1206,7 @@ window.__ModuleLoader__.load({
   --fz3-eye-lift:clamp(12px,2.8vh,28px);
   color-scheme:dark;
 }
-html,body{background:#080a12!important;color-scheme:dark;}
+html,body{background:#080a12!important;color-scheme:dark!important;}
 body{font-family:var(--fz3-font)!important;}
 body::before{
   content:"";position:fixed;inset:-12%;z-index:-2;pointer-events:none;
