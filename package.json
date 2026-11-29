@@ -1,6 +1,10 @@
 {
   "name": "@sky_wing_dn/dsh-fairy-zzz",
-  "version": "2.2.2",
+  "version": "2.2.3",
+  "updateNotes": [
+    "更新浮层新增「本次更新」：发现新版本时先列出这一版改了什么，再决定装不装。",
+    "朗读按回复的视觉段落分块：标题、列表、段落各自成块，块内聚合成句，跨段不拼接，长回复也能从头念到尾。"
+  ],
   "description": "Unofficial Zenless Zone Zero \"Fairy\" H.D.D skin for the DSH Web UI: boot animation, animated eye badge, hour-based greeting, Wire-Net Terminal host skin, always-on fee readout, and optional local GPT-SoVITS voice. Starts from AssassinVIX/fairy-zzz-plugin (MIT); eye artwork from Chengzhibense/Fairy-DSH (Apache-2.0); changelog in docs/CHANGELOG.md.",
   "type": "module",
   "license": "MIT",

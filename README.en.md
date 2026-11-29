@@ -8,7 +8,7 @@ Boot animation → greeting → docked eye badge, plus a "Wire-Net Terminal" hos
 
 [中文](README.md) · [Changelog](docs/CHANGELOG.md) · [Technical notes](docs/TECHNICAL.md) · [Performance report](docs/PERFORMANCE.md)
 
-![version](https://img.shields.io/badge/version-2.2.2-D8FA00?style=flat-square&labelColor=101110)
+![version](https://img.shields.io/badge/version-2.2.3-D8FA00?style=flat-square&labelColor=101110)
 [![npm](https://img.shields.io/npm/v/@sky_wing_dn%2Fdsh-fairy-zzz?style=flat-square&labelColor=101110&color=D8FA00)](https://www.npmjs.com/package/@sky_wing_dn/dsh-fairy-zzz)
 ![license](https://img.shields.io/badge/license-MIT-101110?style=flat-square)
 ![platform](https://img.shields.io/badge/DSH-Desktop%20%26%20Web-101110?style=flat-square)
@@ -32,7 +32,7 @@ It is not a pure theme pack. The plugin ships a small host half too: static asse
 
 **Zero runtime dependencies.** The host half only uses Node built-ins; the client half is a single hand-written ESM file with no bundler and no `node_modules`.
 
-**Self-update (since v2.0.0).** The plugin asks npm whether a newer version exists; a small 「可更新 / update available」 pill shows above the New session button, right-aligned to the button, and one click on the confirmation popover installs it — refresh the page or restart DSH when prompted. This only works for copies installed from npm via `dsh plugin --profile <name> add ...`; a `link:` install pointing at a local folder has no registry source and never shows the button (edit the source and refresh the page instead). Failed updates explain the reason (network, unavailable or incompatible version, host refusing to replace a running plugin) and offer a re-check button; versions incompatible with the current DSH are skipped automatically. **2.0.2 fixes the chain itself** — in 2.0.0 / 2.0.1 the check never ran and the install always failed, so a machine on either version needs one manual install of 2.0.2 before the button can update it.
+**Self-update (since v2.0.0).** The plugin asks npm whether a newer version exists; a small 「可更新 / update available」 pill shows above the New session button, right-aligned to the button, and one click on the confirmation popover installs it — refresh the page or restart DSH when prompted. This only works for copies installed from npm via `dsh plugin --profile <name> add ...`; a `link:` install pointing at a local folder has no registry source and never shows the button (edit the source and refresh the page instead). Failed updates explain the reason (network, unavailable or incompatible version, host refusing to replace a running plugin) and offer a re-check button; versions incompatible with the current DSH are skipped automatically. **2.0.2 fixes the chain itself** — in 2.0.0 / 2.0.1 the check never ran and the install always failed, so a machine on either version needs one manual install of 2.0.2 before the button can update it. **Since 2.2.3**, the confirmation popover first lists what changed in that release (read from the npm manifest `updateNotes`, with a built-in summary as fallback), so you can see the diff before installing.
 
 ## Credits
 
@@ -63,7 +63,7 @@ Full third-party license texts live in [licenses/](licenses/); per-item attribut
 | --- | --- |
 | ![Voice and speech settings](screenshots/04-settings.png) | ![Appearance and boot animation settings](screenshots/05-settings-appearance.png) |
 
-> Screenshots come from v2.1.1; v2.2.0 does not change the UI, v2.2.1 only makes the sidebar fee dock an opaque solid panel, and v2.2.2 only fixes text and control contrast on light-mode systems; the dark look itself is unchanged. Details may continue to change in later versions. The live look is specified in [docs/UI-DESIGN.md](docs/UI-DESIGN.md) and [docs/skin/](docs/skin/).
+> Screenshots come from v2.1.1; v2.2.0 does not change the UI, v2.2.1 only makes the sidebar fee dock an opaque solid panel, v2.2.2 only fixes text and control contrast on light-mode systems, and v2.2.3 adds the update-notes list to the update popover and improves speech chunking without changing the main UI. Details may continue to change in later versions. The live look is specified in [docs/UI-DESIGN.md](docs/UI-DESIGN.md) and [docs/skin/](docs/skin/).
 
 ## Features
 
@@ -102,7 +102,7 @@ Full third-party license texts live in [licenses/](licenses/); per-item attribut
 - Reading replies aloud needs a local GPT-SoVITS with CPU inference. **This repository ships no model weights, reference audio or inference engine.**
 - The settings panel can point at an engine directory, start / stop it, preview greetings and test synthesis.
 - The engine is supervised by the plugin: a normal DSH quit, plugin unload, host crash or force-kill all tear down the whole engine process tree, so no python keeps running in the background.
-- Since v2.0.4 replies are cleaned into speakable sentences before synthesis: fenced code blocks are skipped, inline code paths / units / numbers are rewritten into Chinese reading, and long replies are read from the first sentence to the last (no total-length or chunk-count cut-off).
+- Since v2.0.4 replies are cleaned into speakable sentences before synthesis: fenced code blocks are skipped, inline code paths / units / numbers are rewritten into Chinese reading, and long replies are read from the first sentence to the last (no total-length or chunk-count cut-off). Since v2.2.3 the text is split by visual blocks — headings, list items and paragraphs stay separate, sentences are merged only inside a block, and playback pauses naturally between blocks.
 
 ## Install
 
@@ -296,7 +296,7 @@ Attach the tarball from `npm pack` to the GitHub Release; npm-installed users wi
 
 ## Changelog
 
-Milestones: v1.1–v1.6 performance and eye-runtime rewrite; v1.7 Wire-Net Terminal skin, fee readout, boot colour correction; v2.0 one-click self-update; v2.0.3 the fee dock sits above the footer and no longer covers the session list; v2.0.4 bundled Anton title font and speakable-text preprocessing; v2.1.0 workspace-only eye badge, Voice / Appearance settings tabs, realigned sidebar wordmark and update pill, and a scrollbar fade fix; v2.1.1 compact voice settings card and complete keyboard focus rings; v2.2.0 automatically reaps the local voice engine when DSH exits, leaving no python processes behind; v2.2.1 makes the fee dock an opaque solid panel and fixes text bleed-through while loading or scrolling the workspace list; v2.2.2 fixes unreadable chat and settings text on Windows light-mode systems. User-visible changes per release live in [docs/CHANGELOG.md](docs/CHANGELOG.md); implementation notes and trade-offs in [docs/TECHNICAL.md](docs/TECHNICAL.md).
+Milestones: v1.1–v1.6 performance and eye-runtime rewrite; v1.7 Wire-Net Terminal skin, fee readout, boot colour correction; v2.0 one-click self-update; v2.0.3 the fee dock sits above the footer and no longer covers the session list; v2.0.4 bundled Anton title font and speakable-text preprocessing; v2.1.0 workspace-only eye badge, Voice / Appearance settings tabs, realigned sidebar wordmark and update pill, and a scrollbar fade fix; v2.1.1 compact voice settings card and complete keyboard focus rings; v2.2.0 automatically reaps the local voice engine when DSH exits, leaving no python processes behind; v2.2.1 makes the fee dock an opaque solid panel and fixes text bleed-through while loading or scrolling the workspace list; v2.2.2 fixes unreadable chat and settings text on Windows light-mode systems; v2.2.3 lists release notes in the update popover and chunks speech by visual blocks. User-visible changes per release live in [docs/CHANGELOG.md](docs/CHANGELOG.md); implementation notes and trade-offs in [docs/TECHNICAL.md](docs/TECHNICAL.md).
 
 ## License
 

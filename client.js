@@ -12,6 +12,7 @@ window.__ModuleLoader__.load({
     /* v2.0.0 自更新：缓存 6 小时；debug 键只用来演 UI，不会真的安装 */
     const UPDATE_KEY = 'fairy.zzz.update'
     const UPDATE_DEBUG_KEY = 'fairy.zzz.update.debug'
+    const UPDATE_NOTES_KEY = 'fairy.zzz.update.notes'
     const UPDATE_TTL = 6 * 60 * 60 * 1000
     const greetSlot = () => {
       const hh = new Date().getHours()
@@ -455,30 +456,38 @@ window.__ModuleLoader__.load({
       return parts
     }
 
+    /* 分块原则：cleanSpeakable 用换行保留“视觉块”（标题 / 列表项 / 段落），这里按块独立分块，
+       块内按句聚合到 ≤maxLength，块间绝不合并；播放器因此能在视觉分段处自然停顿，长回复也不会漏读。 */
     function chunkText(text, maxLength = 110, maxChunks = Infinity) {
-      const pieces = String(text == null ? '' : text)
+      const blocks = String(text == null ? '' : text)
         .replace(/\r\n?/g, '\n')
-        .split(/(?<=[。！？；…!?;\n])/)
-        .map((piece) => piece.trim())
+        .split('\n')
+        .map((block) => block.trim())
         .filter(Boolean)
-      const sentences = []
-      for (const piece of pieces) {
-        for (const part of speakSplitLong(piece, maxLength)) {
-          if (part) sentences.push(part)
-        }
-      }
-      /* 按句聚合，单块尽量落在 60~110 字，块尾必是完整句子 */
       const rawChunks = []
-      let buffer = ''
-      for (const sentence of sentences) {
-        if (buffer && buffer.length + sentence.length > maxLength) {
-          rawChunks.push(buffer)
-          buffer = sentence
-        } else {
-          buffer += sentence
+      for (const block of blocks) {
+        const pieces = block
+          .split(/(?<=[。！？；…!?;])/)
+          .map((piece) => piece.trim())
+          .filter(Boolean)
+        const sentences = []
+        for (const piece of pieces) {
+          for (const part of speakSplitLong(piece, maxLength)) {
+            if (part) sentences.push(part)
+          }
         }
+        /* 只在同一个视觉块内聚合；跨块不拼接，播放层会在块边界停一下 */
+        let buffer = ''
+        for (const sentence of sentences) {
+          if (buffer && buffer.length + sentence.length > maxLength) {
+            rawChunks.push(buffer)
+            buffer = sentence
+          } else {
+            buffer += sentence
+          }
+        }
+        if (buffer) rawChunks.push(buffer)
       }
-      if (buffer) rawChunks.push(buffer)
       /* 纯符号/空白块丢弃；全量返回：长回复从第一句念到最后一句，不再按总长/块数截断 */
       const out = []
       for (const chunk of rawChunks) {
@@ -490,6 +499,7 @@ window.__ModuleLoader__.load({
       }
       return out
     }
+
     /* READING_PATCH_END */
 
     async function speakText(raw, options = {}) {
@@ -661,6 +671,20 @@ window.__ModuleLoader__.load({
      调试态只走假进度，不会真的调用 updateBundle。 */
     const updateCache = { at: 0, info: null, promise: null }
 
+    /* v2.2.3：更新浮层里的「本次更新」摘要。
+       新版本优先从 npm 清单的 updateNotes 字段读；已发布但没带字段的旧版本用这里的兜底，
+       这样本机从 2.2.1 升 2.2.2 也能看到那版修了什么。 */
+    const UPDATE_NOTES_FALLBACK = {
+      '2.2.3': [
+        '更新浮层新增「本次更新」：发现新版本时先列出这一版改了什么，再决定装不装。',
+        '朗读按回复的视觉段落分块：标题、列表、段落各自成块，块内聚合成句，跨段不拼接，长回复也能从头念到尾。',
+      ],
+      '2.2.2': [
+        '修复 Windows 浅色系统下对话正文与设置页文字对比度不足的问题。',
+        '补齐 92 个宿主深色 token，并锁定 color-scheme: dark，皮肤不再被系统浅色主题带偏。',
+      ],
+    }
+
     function readUpdateDebug() {
       const raw = readStored(UPDATE_DEBUG_KEY, null)
       if (!raw || typeof raw !== 'object' || !raw.latest) return null
@@ -669,6 +693,7 @@ window.__ModuleLoader__.load({
         latest: String(raw.latest),
         installed: raw.installed ? String(raw.installed) : '',
         registry: raw.registry ? String(raw.registry) : '',
+        notes: Array.isArray(raw.notes) ? raw.notes : undefined,
         debug: true,
       }
     }
@@ -722,6 +747,7 @@ window.__ModuleLoader__.load({
         latest: String(pick.version),
         installed: value.installed ? String(value.installed) : '',
         registry: value.registry ? String(value.registry) : '',
+        notes: Array.isArray(pick.notes) ? pick.notes : undefined,
         skipped: skipped.length ? skipped : undefined,
       })
     }
@@ -796,6 +822,86 @@ window.__ModuleLoader__.load({
       if (!flat) return ''
       const limit = max || 150
       return flat.length > limit ? flat.slice(0, limit) + '…' : flat
+    }
+
+    /* v2.2.3：把 npm 清单里的 updateNotes 归一成最多 4 条短句。
+       支持字符串数组、单个字符串（按行拆）和 { zh / en } 对象；空项 / 重复项丢掉。 */
+    function normalizeUpdateNotes(value) {
+      const source = value && typeof value === 'object' && !Array.isArray(value)
+        ? (value.zh || value['zh-CN'] || value.en || [])
+        : value
+      const list = Array.isArray(source)
+        ? source
+        : typeof source === 'string'
+          ? source.split(/\r?\n/)
+          : []
+      const notes = []
+      for (const item of list) {
+        const raw = typeof item === 'string'
+          ? item
+          : item && typeof item === 'object'
+            ? (item.zh || item['zh-CN'] || item.en || '')
+            : ''
+        const text = clipText(raw, 160)
+        if (text && !notes.includes(text)) notes.push(text)
+        if (notes.length >= 4) break
+      }
+      return notes
+    }
+
+    function readUpdateNotesCache() {
+      const cache = readStored(UPDATE_NOTES_KEY, null)
+      return cache && typeof cache === 'object' && !Array.isArray(cache) ? cache : {}
+    }
+
+    function cacheUpdateNotes(version, notes) {
+      const cache = readUpdateNotesCache()
+      cache[version] = notes
+      const keys = Object.keys(cache)
+      if (keys.length > 12) delete cache[keys[0]]
+      writeStored(UPDATE_NOTES_KEY, cache)
+    }
+
+    /* v2.2.3：更新浮层打开时去目标版本的 npm 清单里取「本次更新」。
+       宿主的 listVersions 只回版本 / 兼容性，不转发 updateNotes，所以这里直接查 registry；
+       registry 允许 CORS（Access-Control-Allow-Origin: *）。失败就退回内置兜底，绝不阻塞更新。 */
+    async function fetchUpdateNotes(info) {
+      const latest = info && info.latest ? String(info.latest) : ''
+      if (!latest) return []
+      if (info.debug && Array.isArray(info.notes) && info.notes.length) {
+        return normalizeUpdateNotes(info.notes)
+      }
+      const cache = readUpdateNotesCache()
+      if (Array.isArray(cache[latest])) return normalizeUpdateNotes(cache[latest])
+      const fallback = UPDATE_NOTES_FALLBACK[latest] || []
+      let notes = []
+      try {
+        const base = info.registry
+          ? String(info.registry).replace(/\/+$/, '') + '/'
+          : 'https://registry.npmjs.org/'
+        const url = base + PKG.replace('/', '%2F') + '/' + encodeURIComponent(latest)
+        const controller = typeof AbortController === 'function' ? new AbortController() : null
+        const timer = controller ? setTimeout(() => controller.abort(), 6000) : null
+        let response
+        try {
+          response = await fetch(url, {
+            cache: 'no-store',
+            headers: { accept: 'application/json' },
+            signal: controller ? controller.signal : undefined,
+          })
+        } finally {
+          if (timer) clearTimeout(timer)
+        }
+        if (response && response.ok) {
+          const manifest = await response.json()
+          notes = normalizeUpdateNotes(
+            manifest && (manifest.updateNotes || (manifest.dsh && manifest.dsh.updateNotes)),
+          )
+        }
+      } catch (e) {}
+      if (!notes.length) notes = normalizeUpdateNotes(fallback)
+      if (notes.length) cacheUpdateNotes(latest, notes)
+      return notes
     }
 
     function updateFailureMessage(value) {
@@ -1629,6 +1735,11 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opac
 .fz3-upd-arrow{color:var(--fz3-lime);font-size:14px}
 .fz3-upd-desc{margin-top:8px;font-size:11.5px;line-height:1.65;color:rgba(242,242,238,.56)}
 .fz3-upd-desc.is-err{color:#ff8a72}
+.fz3-upd-notes{margin-top:10px;padding-top:9px;border-top:1px solid rgba(216,250,0,.14)}
+.fz3-upd-notes-title{font-family:var(--fz3-mono);font-size:10px;font-weight:700;letter-spacing:.12em;color:rgba(216,250,0,.78)}
+.fz3-upd-notes ul{margin:5px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.fz3-upd-notes li{position:relative;padding-left:10px;font-size:11px;line-height:1.55;color:rgba(242,242,238,.72)}
+.fz3-upd-notes li::before{content:"";position:absolute;left:0;top:.62em;width:4px;height:4px;border-radius:50%;background:var(--fz3-lime);opacity:.82}
 .fz3-upd-bar{position:relative;overflow:hidden;height:2px;margin-top:10px;background:rgba(242,242,238,.1);border-radius:2px}
 .fz3-upd-bar i{position:absolute;left:0;top:0;bottom:0;width:42%;background:linear-gradient(90deg,transparent,var(--fz3-lime),transparent);animation:fz3-upd-scan 1.15s linear infinite}
 @keyframes fz3-upd-scan{0%{transform:translateX(-100%)}100%{transform:translateX(240%)}}
@@ -3723,6 +3834,18 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
       const done = phase === 'done'
       const failed = phase === 'error'
       const close = props.onClose
+      const [notes, setNotes] = useState([])
+      useEffect(() => {
+        let alive = true
+        if (!info.latest || done || failed) {
+          setNotes([])
+          return () => { alive = false }
+        }
+        fetchUpdateNotes(info).then((list) => {
+          if (alive) setNotes(list)
+        })
+        return () => { alive = false }
+      }, [info, done, failed])
       const stepText = {
         checking: '检查版本…',
         removing: '移除旧版本…',
@@ -3768,6 +3891,14 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
               h('b', { className: 'fz3-upd-new' }, to),
             ),
         h('div', { className: 'fz3-upd-desc' + (failed ? ' is-err' : '') }, desc),
+        notes.length > 0 && !done && !failed
+          ? h(
+              'div',
+              { className: 'fz3-upd-notes' },
+              h('div', { className: 'fz3-upd-notes-title' }, '本次更新'),
+              h('ul', null, notes.map((note, index) => h('li', { key: index }, note))),
+            )
+          : null,
         running ? h('div', { className: 'fz3-upd-bar' }, h('i', null)) : null,
         info.debug
           ? h('div', { className: 'fz3-upd-note' }, '调试预览：假版本号，不会真的安装。清除 localStorage 的 fairy.zzz.update.debug 后恢复真实检查。')
