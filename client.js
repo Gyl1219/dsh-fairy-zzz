@@ -675,6 +675,10 @@ window.__ModuleLoader__.load({
        新版本优先从 npm 清单的 updateNotes 字段读；已发布但没带字段的旧版本用这里的兜底，
        这样本机从 2.2.1 升 2.2.2 也能看到那版修了什么。 */
     const UPDATE_NOTES_FALLBACK = {
+      '2.2.4': [
+        '分屏窄窗下侧栏收起时，自动隐藏侧栏字标、「可更新」胶囊与电费坞，不再压住会话标题栏和输入框；侧栏展开立即恢复。',
+        '电费坞收起时同步撤掉会话列表底部的预留空白，列表不再空出一截；眼徽照常按窄窗缩小档显示。',
+      ],
       '2.2.3': [
         '更新浮层新增「本次更新」：发现新版本时先列出这一版改了什么，再决定装不装。',
         '朗读按回复的视觉段落分块：标题、列表、段落各自成块，块内聚合成句，跨段不拼接，长回复也能从头念到尾。',
@@ -1906,6 +1910,13 @@ html[data-fz3-theme="light"] .fz3-bill-v{color:rgba(16,17,16,.92)}
 html[data-fz3-theme="light"] .fz3-bill-clock{color:#2f8757}
 html[data-fz3-theme="light"] .fz3-bill-note{color:rgba(16,17,16,.44);border-top-color:rgba(16,17,16,.09)}
 html[data-fz3-theme="light"] .fz3-bill[data-tone="peak"] .fz3-bill-clock{color:#a06718}
+
+/* v2.2.4（修复）：侧栏收成窄条（分屏 / 手动折叠）后，挂在侧栏上的自绘元素没有落脚点：
+   字标和「可更新」胶囊会压到会话标题栏，电费坞会盖住输入框。
+   侧栏宽度 <200px 时由 FairySkin 给图层打 data-sidebar="collapsed"，这里统一收起。 */
+.fz3-layer[data-sidebar="collapsed"] .fz3-sb-brand,
+.fz3-layer[data-sidebar="collapsed"] .fz3-bill,
+.fz3-layer[data-sidebar="collapsed"] .fz3-upd{display:none!important}
 
 /* v2.0.3：侧栏工作区列表区底部让出电费坞的高度，列表最后一行永远停在电费坞上方。
    变量由 BillDock 实测写入（电费坞高度 + 14px），默认 0 = 不占位。
@@ -3724,8 +3735,12 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
           const foot = document.querySelector('[class*="_footArea"]')
           if (!dock || !foot) return false
           const fr = foot.getBoundingClientRect()
-          /* 宽度 <200px = 侧栏被收成窄条，页脚不是正常形态，别跟着它算 */
-          if (fr.height <= 0 || fr.width < 200) return false
+          /* 宽度 <200px = 侧栏被收成窄条，页脚不是正常形态，别跟着它算；
+             顺便清掉展开态留下的底部预留，避免收起后列表区还空一条。 */
+          if (fr.height <= 0 || fr.width < 200) {
+            root.style.removeProperty('--fz3-bill-reserve')
+            return false
+          }
           root.style.setProperty('--fz3-bill-bottom', Math.max(8, Math.round(window.innerHeight - fr.top)) + 'px')
           const h = Math.round(dock.offsetHeight)
           if (h > 0) root.style.setProperty('--fz3-bill-reserve', h + 14 + 'px')
@@ -3927,6 +3942,48 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
          所以在 <html> 上同步一个 data 属性给样式用：dock 相把整屏 mix-blend-mode 关掉。 */
       useEffect(() => {
         try { document.documentElement.dataset.fz3Phase = phase } catch (e) {}
+      }, [phase])
+      /* v2.2.4（修复）：分屏 / 手动折叠后侧栏只剩一条窄轨，插件的字标、可更新胶囊、
+         电费坞仍按展开态 fixed 定位，会压住会话标题栏和输入框。
+         这里量侧栏宽度（<200px 视为收起），在图层上打 data-sidebar，由 CSS 统一收起；
+         手动折叠、分屏、窗口缩放都跟随侧栏自身的尺寸变化。 */
+      useEffect(() => {
+        if (phase !== 'dock') return undefined
+        let timer = null
+        let tries = 0
+        let ro = null
+        let sidebar = null
+        const apply = () => {
+          const layer = document.querySelector('.fz3-layer')
+          if (!layer) return false
+          if (!sidebar || !sidebar.isConnected) sidebar = document.querySelector('[class*="_sidebarCol"]')
+          if (!sidebar) return false
+          const w = sidebar.getBoundingClientRect().width
+          /* 侧栏还没量出宽度时按窗口宽度兜底：分屏窄窗先收起，避免首帧闪一下。 */
+          const collapsed = w > 0 ? w < 200 : window.innerWidth < 900
+          layer.dataset.sidebar = collapsed ? 'collapsed' : 'expanded'
+          if (!ro && typeof ResizeObserver === 'function') {
+            ro = new ResizeObserver(() => {
+              try { apply() } catch (e) {}
+            })
+            try { ro.observe(sidebar) } catch (e) {}
+          }
+          return true
+        }
+        const tick = () => {
+          let ok = false
+          try { ok = apply() } catch (e) {}
+          if (ok || tries >= 20) return
+          tries += 1
+          timer = setTimeout(tick, 300)
+        }
+        tick()
+        window.addEventListener('resize', apply)
+        return () => {
+          if (timer) clearTimeout(timer)
+          if (ro) ro.disconnect()
+          window.removeEventListener('resize', apply)
+        }
       }, [phase])
       const aliveRef = useRef(true)
       useEffect(() => {
