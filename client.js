@@ -81,9 +81,12 @@ window.__ModuleLoader__.load({
     const greetingUrl = (pick) => '/fairy-zzz/assets/voice/' + pick.file
     const GREETING = () => greetingUrl(currentGreeting())
 
-    /* 眼标位置 / 显隐的 localStorage 键（设置页写，皮肤图层读） */
+    /* 眼标位置 / 显隐、开场动画开关与「今天是否已经播过」的 localStorage 键
+       （设置页写，皮肤图层读） */
     const POS_KEY = 'fairy.zzz.dock-pos'
     const EYE_KEY = 'fairy.zzz.eye-hidden'
+    const BOOT_ENABLED_KEY = 'fairy.zzz.boot-enabled'
+    const BOOT_DATE_KEY = 'fairy.zzz.boot-date'
     /* 欢迎页 hero 的标题与徽章没有插槽，只能改写 DOM 文本：按界面语言换成 H.D.D 字样 */
     const HERO_COPY = {
       zh: { headline: '空洞深潜系统', badge: 'H.D.D Ⅲ' },
@@ -550,6 +553,13 @@ window.__ModuleLoader__.load({
         localStorage.setItem(key, JSON.stringify(value))
       } catch {}
     }
+    /* 本机时区的 YYYY-MM-DD：开场动画按自然日只放一次，跨零点自动重新计。 */
+    function fz3DayStamp(date) {
+      const d = date instanceof Date ? date : new Date()
+      const mm = String(d.getMonth() + 1).padStart(2, '0')
+      const dd = String(d.getDate()).padStart(2, '0')
+      return d.getFullYear() + '-' + mm + '-' + dd
+    }
 
     /* ------------------------------------------------------------------ *
      * 用量气泡的数据源
@@ -673,8 +683,12 @@ window.__ModuleLoader__.load({
 
     /* v2.2.3：更新浮层里的「本次更新」摘要。
        新版本优先从 npm 清单的 updateNotes 字段读；已发布但没带字段的旧版本用这里的兜底，
-       这样本机从 2.2.1 升 2.2.2 也能看到那版修了什么。 */
+       这样本机从 2.2.4 升 2.2.5 也能看到这一版改了什么。 */
     const UPDATE_NOTES_FALLBACK = {
+      '2.2.5': [
+        '设置 → Fairy → 外观里的「重播」改成开场动画开关：开启后每天首次打开 DSH 播放一次，关闭后不再播放；视频右下角可点 SKIP 直接进欢迎页。',
+        '关闭再开启开关会重置「今天已播」，下一次打开 DSH 重新播放开场动画；欢迎页不受开关影响，随后仍自动进入主界面。',
+      ],
       '2.2.4': [
         '分屏窄窗下侧栏收起时，自动隐藏侧栏字标、「可更新」胶囊与电费坞，不再压住会话标题栏和输入框；侧栏展开立即恢复。',
         '电费坞收起时同步撤掉会话列表底部的预留空白，列表不再空出一截；眼徽照常按窄窗缩小档显示。',
@@ -1691,6 +1705,8 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opac
   font-size:9.5px;letter-spacing:.26em;color:rgba(150,200,235,.55);cursor:pointer;padding:8px;
 }
 .fz3-skip2:hover{color:#9fefff}
+/* 开场视频上的跳过按钮要压在扫描线/暗角伪元素（z-index:2）之上。 */
+.fz3-boot-skip{z-index:4}
 
 /* ---------- 左下角坞 ---------- */
 
@@ -3072,9 +3088,9 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
     /* FZ3_RUNTIME_END */
 
     /* 待机小动作全部移入上面的单相位运行时；这里只负责把舞台 DOM 交给它。 */
-    const bootHooks = new Set()
     /* shell.overlay 重挂载（路由切换/设置页刷新）不应该再播一遍开机 + 问候；
-       插件被禁用后再启用会重新求值本模块，所以标记必须挂在 window 上（整页刷新即清除）。 */
+       插件被禁用后再启用会重新求值本模块，所以标记必须挂在 window 上（整页刷新即清除）。
+       跨整页刷新的「每天一次」由 BOOT_DATE_KEY 控制。 */
     const BOOT_FLAG = '__fz3BootPlayed'
     let bootPlayed = (() => { try { return Boolean(window[BOOT_FLAG]) } catch (e) { return false } })()
     const markBootPlayed = (v) => {
@@ -3117,7 +3133,7 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
       )
     })
 
-    /* 设置页：语音开关、引擎状态、重播问候 / 重播开机 / 测试语音 / 停止 */
+    /* 设置页：语音开关、引擎状态、试听问候 / 测试语音 / 停止；开场动画开关在「外观」Tab */
     function FairySettings() {
       const voiceState = useVoice()
       const [engine, setEngine] = useState(null)
@@ -3147,6 +3163,15 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
         setEyeHidden(next)
         writeStored(EYE_KEY, next)
         try { window.dispatchEvent(new Event('fz3:eye-pref')) } catch (e) {}
+      }
+      /* 开场动画开关只控制视频；关闭再开启时清掉「今天已播」，
+         让下一次进入 DSH 重新播放视频（关闭状态下不写日期）。 */
+      const [bootEnabled, setBootEnabled] = useState(() => readBool(BOOT_ENABLED_KEY, true))
+      const toggleBoot = () => {
+        const next = !bootEnabled
+        setBootEnabled(next)
+        writeStored(BOOT_ENABLED_KEY, next)
+        if (next) { try { localStorage.removeItem(BOOT_DATE_KEY) } catch (e) {} }
       }
       /* 试听问候：本时段 5 条随机语音里抽一条，把台词显示出来，方便确认新语音都在 */
       const [previewLine, setPreviewLine] = useState('')
@@ -3297,7 +3322,6 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
         }
         audio.play().catch(() => {})
       }
-      const replayBoot = () => { greetPick = null; bootHooks.forEach((fn) => { try { fn() } catch (e) {} }) }
       const testVoice = () => { speakText('测试中。主人，我的声音听起来还满意吗？不满意也请忍着，本系统就这一副嗓子。', { force: true }) }
       /* 状态、目录、启动/停止合并成一张卡：把「当前生效」的来路单独算一次 */
       const homeSourceLabel =
@@ -3490,9 +3514,15 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
                   'div',
                   { className: 'fz3-set-pane-head' },
                   h('div', { className: 'fz3-set-label' }, '开场动画'),
-                  h('button', { type: 'button', className: 'fz3-set-btn is-ghost', onClick: replayBoot }, '重播'),
+                  h('button', {
+                    type: 'button',
+                    className: 'fz3-set-switch',
+                    'data-on': bootEnabled ? '1' : '0',
+                    'aria-pressed': bootEnabled,
+                    onClick: toggleBoot,
+                  }),
                 ),
-                h('div', { className: 'fz3-set-desc' }, '重新播放 H.D.D 开机动画'),
+                h('div', { className: 'fz3-set-desc' }, bootEnabled ? '每天首次打开 DSH 播放一次；关闭再开启会重置当天记录' : '关闭后不再播放 H.D.D 开机动画'),
               ),
             ),
           ),
@@ -3620,6 +3650,12 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
           preload: 'auto',
           onEnded: finish,
         }),
+        h('button', {
+          type: 'button',
+          className: 'fz3-skip2 fz3-boot-skip',
+          title: '跳过开场动画',
+          onClick: finish,
+        }, 'SKIP ▸'),
         soundBlocked ? h('div', { className: 'fz3-boot-sound' }, t('boot.sound')) : null
       )
     }
@@ -3936,12 +3972,23 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
     }
 
     function FairySkin() {
-      /* 已经完整播过一次开机 → 重挂载直接从 dock 开始；设置页「重播开机动画」会清标记 */
-      const [phase, setPhase] = useState(() => (bootPlayed ? 'dock' : 'boot'))
+      /* 开场动画：开启且当天未播时播放视频；关闭或当天已播时跳过视频，
+         但仍然进入欢迎页（greet），由欢迎页自动进入主界面。
+         window 标记挡住设置页/路由重挂载，BOOT_DATE_KEY 挡住同一天重复播放。 */
+      const [phase, setPhase] = useState(() => {
+        if (bootPlayed) return 'dock'
+        const enabled = readBool(BOOT_ENABLED_KEY, true)
+        if (enabled && readStored(BOOT_DATE_KEY, '') !== fz3DayStamp()) return 'boot'
+        return 'greet'
+      })
       /* v1.7.3（性能）：氛围层是独立挂载点（shell.overlay），相位不在它的祖先链上，
          所以在 <html> 上同步一个 data 属性给样式用：dock 相把整屏 mix-blend-mode 关掉。 */
       useEffect(() => {
         try { document.documentElement.dataset.fz3Phase = phase } catch (e) {}
+      }, [phase])
+      /* 一进 boot 就记下今天：中途关掉窗口/刷新，同一天也不会再放第二遍。 */
+      useEffect(() => {
+        if (phase === 'boot') writeStored(BOOT_DATE_KEY, fz3DayStamp())
       }, [phase])
       /* v2.2.4（修复）：分屏 / 手动折叠后侧栏只剩一条窄轨，插件的字标、可更新胶囊、
          电费坞仍按展开态 fixed 定位，会压住会话标题栏和输入框。
@@ -5035,20 +5082,6 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
           () => {},
         )
       }, [])
-
-      /* 设置页里的「重播开机动画」→ 回到 boot 阶段 */
-      useEffect(() => {
-        const fn = () => {
-          stopSpeech()
-          markBootPlayed(false)
-          setPhase('boot')
-        }
-        bootHooks.add(fn)
-        return () => { bootHooks.delete(fn) }
-      }, [])
-
-
-
 
       /* v2.0.0：查到新版本才显示「可更新」胶囊；更新成功后收起（重启提示留在浮层里） */
       const updatePill = updateInfo && updateInfo.latest && !(updateRun && updateRun.phase === 'done')

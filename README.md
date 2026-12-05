@@ -8,7 +8,7 @@
 
 [English](README.en.md) · [变更记录](docs/CHANGELOG.md) · [技术说明](docs/TECHNICAL.md) · [性能报告](docs/PERFORMANCE.md)
 
-![version](https://img.shields.io/badge/version-2.2.4-D8FA00?style=flat-square&labelColor=101110)
+![version](https://img.shields.io/badge/version-2.2.5-D8FA00?style=flat-square&labelColor=101110)
 [![npm](https://img.shields.io/npm/v/@sky_wing_dn%2Fdsh-fairy-zzz?style=flat-square&labelColor=101110&color=D8FA00)](https://www.npmjs.com/package/@sky_wing_dn/dsh-fairy-zzz)
 ![license](https://img.shields.io/badge/license-MIT-101110?style=flat-square)
 ![platform](https://img.shields.io/badge/DSH-Desktop%20%26%20Web-101110?style=flat-square)
@@ -63,7 +63,7 @@ dsh plugin --profile desktop add @sky_wing_dn/dsh-fairy-zzz
 | --- | --- |
 | ![语音与朗读设置](screenshots/04-settings.png) | ![外观与开场动画设置](screenshots/05-settings-appearance.png) |
 
-> 截图采自 v2.1.1；v2.2.0 未改界面；v2.2.1 只把侧栏电费坞底板改为不透明实底；v2.2.2 只修浅色系统下的文字与控件对比度；v2.2.3 新增更新浮层的「本次更新」列表、优化朗读分块；v2.2.4 只修分屏窄窗下侧栏收起时的浮层遮挡，主界面截图不变。界面细节可能随后续版本继续调整。当前样式规范见 [docs/UI-DESIGN.md](docs/UI-DESIGN.md) 与 [docs/skin/](docs/skin/)。
+> 截图采自 v2.1.1；v2.2.0 未改界面；v2.2.1 只把侧栏电费坞底板改为不透明实底；v2.2.2 只修浅色系统下的文字与控件对比度；v2.2.3 新增更新浮层的「本次更新」列表、优化朗读分块；v2.2.4 只修分屏窄窗下侧栏收起时的浮层遮挡；v2.2.5 把开场动画的「重播」按钮改成开关，并在视频右下角增加 `SKIP`。主界面截图不变。界面细节可能随后续版本继续调整。当前样式规范见 [docs/UI-DESIGN.md](docs/UI-DESIGN.md) 与 [docs/skin/](docs/skin/)。
 
 ## 特性
 
@@ -72,6 +72,7 @@ dsh plugin --profile desktop add @sky_wing_dn/dsh-fairy-zzz
 - 整屏播放 H.D.D 启动片（带片源音效）。浏览器若拦截带声音的自动播放，会先静音播放并提示点一次开启声音。
 - 视频按 `object-fit: contain` 完整显示，多余区域用同帧模糊铺底，任何窗口比例都不会出现硬黑边。
 - 动画结束淡入眼徽与 `HOLLOW DEEP DIVE SYSTEM` 标题，按当前时段（凌晨 / 上午 / 中午 / 下午 / 傍晚 / 深夜）播一句问候：每个时段 5 条预录语音，随机挑选且不连续重复。
+- 开场动画可在 设置 → Fairy → 外观 里开关：开启后每天首次打开 DSH 播放一次，关闭后不再播放；视频右下角的 `SKIP` 可直接进入欢迎页。关闭再开启会重置当天记录，下一次打开重新播放。
 
 **眼徽**
 
@@ -168,7 +169,7 @@ powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
 | 试听问候 | 每次点击随机试听本时段 5 条之一，并回显台词 |
 | 测试语音 / 停止 | 合成一句测试语音 / 停止当前播放 |
 | 显示眼徽 | 只开关眼标本身；眼徽只在工作区显示，切到插件 / 设置等页面自动收起 |
-| 开场动画 · 重播 | 重新走一遍 开机 → 问好 → 收成眼徽 |
+| 开场动画 | 开关：开启后每天首次打开 DSH 播放一次，关闭后不再播放；播放中可点右下角 `SKIP ▸` 跳过。关闭再开启会重置当天记录 |
 
 ## 语音引擎（可选）
 
@@ -296,7 +297,7 @@ GitHub Release 附 `npm pack` 生成的 tarball；从 npm 装的用户下次打�
 
 ## 变更记录
 
-主要节点：v1.1–v1.6 性能与眼徽重写；v1.7 绳网终端皮肤、电费读数、开机颜色校正；v2.0 一键自更新；v2.0.3 电费坞贴底、不再压住会话列表；v2.0.4 内置 Anton 标题字体、朗读文本预处理；v2.1.0 眼徽只在工作区显示、设置页分「语音 / 外观」标签页、侧栏字标与更新胶囊重新对齐、修复滚动条被渐隐层压暗；v2.1.1 语音设置卡收拢、键盘焦点框补全；v2.2.0 本地语音引擎随 DSH 退出自动回收，不再残留 python 进程；v2.2.1 电费坞改为不透明实底，修加载态与滚动时与工作区列表叠字；v2.2.2 修复 Windows 浅色系统下对话正文与设置页文字看不清的问题；v2.2.3 更新浮层列出本次更新、朗读按视觉段落分块；v2.2.4 分屏窄窗下侧栏收起时自动隐藏字标、更新胶囊与电费坞，不再压住会话标题栏和输入框。逐版本的用户可见改动见 [docs/CHANGELOG.md](docs/CHANGELOG.md)；实现细节与设计取舍在 [docs/TECHNICAL.md](docs/TECHNICAL.md)。
+主要节点：v1.1–v1.6 性能与眼徽重写；v1.7 绳网终端皮肤、电费读数、开机颜色校正；v2.0 一键自更新；v2.0.3 电费坞贴底、不再压住会话列表；v2.0.4 内置 Anton 标题字体、朗读文本预处理；v2.1.0 眼徽只在工作区显示、设置页分「语音 / 外观」标签页、侧栏字标与更新胶囊重新对齐、修复滚动条被渐隐层压暗；v2.1.1 语音设置卡收拢、键盘焦点框补全；v2.2.0 本地语音引擎随 DSH 退出自动回收，不再残留 python 进程；v2.2.1 电费坞改为不透明实底，修加载态与滚动时与工作区列表叠字；v2.2.2 修复 Windows 浅色系统下对话正文与设置页文字看不清的问题；v2.2.3 更新浮层列出本次更新、朗读按视觉段落分块；v2.2.4 分屏窄窗下侧栏收起时自动隐藏字标、更新胶囊与电费坞，不再压住会话标题栏和输入框；v2.2.5 开场动画改为开关、每天首次播放一次并支持 SKIP，关闭再开启会重置当天记录。逐版本的用户可见改动见 [docs/CHANGELOG.md](docs/CHANGELOG.md)；实现细节与设计取舍在 [docs/TECHNICAL.md](docs/TECHNICAL.md)。
 
 ## 许可
 

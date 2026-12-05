@@ -8,7 +8,7 @@ Boot animation → greeting → docked eye badge, plus a "Wire-Net Terminal" hos
 
 [中文](README.md) · [Changelog](docs/CHANGELOG.md) · [Technical notes](docs/TECHNICAL.md) · [Performance report](docs/PERFORMANCE.md)
 
-![version](https://img.shields.io/badge/version-2.2.4-D8FA00?style=flat-square&labelColor=101110)
+![version](https://img.shields.io/badge/version-2.2.5-D8FA00?style=flat-square&labelColor=101110)
 [![npm](https://img.shields.io/npm/v/@sky_wing_dn%2Fdsh-fairy-zzz?style=flat-square&labelColor=101110&color=D8FA00)](https://www.npmjs.com/package/@sky_wing_dn/dsh-fairy-zzz)
 ![license](https://img.shields.io/badge/license-MIT-101110?style=flat-square)
 ![platform](https://img.shields.io/badge/DSH-Desktop%20%26%20Web-101110?style=flat-square)
@@ -63,7 +63,7 @@ Full third-party license texts live in [licenses/](licenses/); per-item attribut
 | --- | --- |
 | ![Voice and speech settings](screenshots/04-settings.png) | ![Appearance and boot animation settings](screenshots/05-settings-appearance.png) |
 
-> Screenshots come from v2.1.1; v2.2.0 does not change the UI, v2.2.1 only makes the sidebar fee dock an opaque solid panel, v2.2.2 only fixes text and control contrast on light-mode systems, v2.2.3 adds the update-notes list to the update popover and improves speech chunking, and v2.2.4 only fixes overlays covering the UI when the sidebar collapses in a narrow split-screen window — none of them change the main UI. Details may continue to change in later versions. The live look is specified in [docs/UI-DESIGN.md](docs/UI-DESIGN.md) and [docs/skin/](docs/skin/).
+> Screenshots come from v2.1.1; v2.2.0 does not change the UI, v2.2.1 only makes the sidebar fee dock an opaque solid panel, v2.2.2 only fixes text and control contrast on light-mode systems, v2.2.3 adds the update-notes list to the update popover and improves speech chunking, v2.2.4 only fixes overlays covering the UI when the sidebar collapses in a narrow split-screen window, and v2.2.5 turns the boot-animation replay button into a switch and adds a `SKIP` button — none of them change the main UI. Details may continue to change in later versions. The live look is specified in [docs/UI-DESIGN.md](docs/UI-DESIGN.md) and [docs/skin/](docs/skin/).
 
 ## Features
 
@@ -72,6 +72,7 @@ Full third-party license texts live in [licenses/](licenses/); per-item attribut
 - Full-screen H.D.D boot video with its original audio. If the browser blocks autoplay with sound, it plays muted and asks for one click to unmute.
 - The video is letterboxed with `object-fit: contain`; the leftover area is filled with a blurred frame, so no window ratio produces hard black bars.
 - The greeting fades in with the eye glyph and the `HOLLOW DEEP DIVE SYSTEM` title, then plays one of 5 pre-recorded lines for the current slot (night / morning / noon / afternoon / evening / late night), never repeating the previous one.
+- The boot animation can be toggled under Settings → Fairy → Appearance: when on it plays once on the first DSH launch of each day, when off it is skipped; the `SKIP` button in the bottom-right jumps straight to the greeting. Turning the switch off and on again resets the daily record, so the next launch plays it again.
 
 **Eye badge**
 
@@ -168,7 +169,7 @@ powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
 | Preview greeting | Play a random one of the 5 lines for this slot and show its text |
 | Test voice / Stop | Synthesize one test line / stop playback |
 | Show eye badge | Toggle the badge only; it is visible in the workspace and hides on the Plugins / Settings pages |
-| Boot animation · Replay | Run boot → greeting → dock again |
+| Boot animation | Switch: play once on the first DSH launch of each day, or turn it off entirely; the bottom-right `SKIP ▸` jumps to the greeting. Off → on resets the daily record |
 
 ## Voice engine (optional)
 
@@ -296,7 +297,7 @@ Attach the tarball from `npm pack` to the GitHub Release; npm-installed users wi
 
 ## Changelog
 
-Milestones: v1.1–v1.6 performance and eye-runtime rewrite; v1.7 Wire-Net Terminal skin, fee readout, boot colour correction; v2.0 one-click self-update; v2.0.3 the fee dock sits above the footer and no longer covers the session list; v2.0.4 bundled Anton title font and speakable-text preprocessing; v2.1.0 workspace-only eye badge, Voice / Appearance settings tabs, realigned sidebar wordmark and update pill, and a scrollbar fade fix; v2.1.1 compact voice settings card and complete keyboard focus rings; v2.2.0 automatically reaps the local voice engine when DSH exits, leaving no python processes behind; v2.2.1 makes the fee dock an opaque solid panel and fixes text bleed-through while loading or scrolling the workspace list; v2.2.2 fixes unreadable chat and settings text on Windows light-mode systems; v2.2.3 lists release notes in the update popover and chunks speech by visual blocks; v2.2.4 hides the wordmark, update pill and fee dock when the sidebar collapses in a narrow split-screen window, so they no longer cover the session header or the composer. User-visible changes per release live in [docs/CHANGELOG.md](docs/CHANGELOG.md); implementation notes and trade-offs in [docs/TECHNICAL.md](docs/TECHNICAL.md).
+Milestones: v1.1–v1.6 performance and eye-runtime rewrite; v1.7 Wire-Net Terminal skin, fee readout, boot colour correction; v2.0 one-click self-update; v2.0.3 the fee dock sits above the footer and no longer covers the session list; v2.0.4 bundled Anton title font and speakable-text preprocessing; v2.1.0 workspace-only eye badge, Voice / Appearance settings tabs, realigned sidebar wordmark and update pill, and a scrollbar fade fix; v2.1.1 compact voice settings card and complete keyboard focus rings; v2.2.0 automatically reaps the local voice engine when DSH exits, leaving no python processes behind; v2.2.1 makes the fee dock an opaque solid panel and fixes text bleed-through while loading or scrolling the workspace list; v2.2.2 fixes unreadable chat and settings text on Windows light-mode systems; v2.2.3 lists release notes in the update popover and chunks speech by visual blocks; v2.2.4 hides the wordmark, update pill and fee dock when the sidebar collapses in a narrow split-screen window, so they no longer cover the session header or the composer; v2.2.5 turns the boot animation into a daily-once switch with SKIP, and off → on resets the daily record. User-visible changes per release live in [docs/CHANGELOG.md](docs/CHANGELOG.md); implementation notes and trade-offs in [docs/TECHNICAL.md](docs/TECHNICAL.md).
 
 ## License
 
