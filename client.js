@@ -2262,10 +2262,14 @@ html[data-fz3-theme="light"] .AnXs9G_nav{box-shadow:inset -1px 0 0 rgba(16,17,16
 html[data-fz3-theme="light"] .AnXs9G_navTitle{color:rgba(16,17,16,.50)!important}
 html[data-fz3-theme="light"] .AnXs9G_navCell{color:rgba(16,17,16,.62)!important}
 html[data-fz3-theme="light"] .AnXs9G_navCell.AnXs9G_active,html[data-fz3-theme="light"] .AnXs9G_navCell.AnXs9G_active *{color:#0a0b08!important}
-/* 宿主用 <a> 实现的内联主按钮（设置页「充值」）：青柠底墨字，压过全局 a 规则 */
-._6qcDqa_linkButton{color:var(--fz3-cyan)!important}
-._6qcDqa_linkButton._6qcDqa_primary{background:var(--fz3-lime)!important;color:#0a0b08!important;font-weight:700!important;border-radius:999px!important}
-._6qcDqa_linkButton._6qcDqa_primary:hover{background:#e6ff52!important;color:#0a0b08!important}
+/* 宿主用 <a> 实现的内联主按钮（设置页「充值」）：青柠底墨字，压过全局 a 规则
+   2026-12-09：设置账户页 CSS-module 哈希从 _6qcDqa 换成 _7lc4_a，旧规则失效导致
+   青柠底上残留白字（看不见）。补上新哈希的选择器，保留旧哈希兼容老版本。 */
+._6qcDqa_linkButton,._7lc4_a_linkButton{color:var(--fz3-cyan)!important}
+._6qcDqa_linkButton._6qcDqa_primary,._7lc4_a_linkButton._7lc4_a_primary{background:var(--fz3-lime)!important;color:#0a0b08!important;font-weight:700!important;border-radius:999px!important}
+._6qcDqa_linkButton._6qcDqa_primary:hover,._7lc4_a_linkButton._7lc4_a_primary:hover{background:#e6ff52!important;color:#0a0b08!important}
+/* 双保险：任何用到「主按钮填充」token 的元素，字色一律按青柠底配墨字 */
+._7lc4_a_primary{color:#0a0b08!important}
 html[data-fz3-theme="light"] .AnXs9G_navCell:hover{background:rgba(16,17,16,.05)!important}
 html[data-fz3-theme="light"] .AnXs9G_header{box-shadow:inset 0 -1px 0 rgba(16,17,16,.12)!important}
 html[data-fz3-theme="light"] .AnXs9G_close{color:rgba(16,17,16,.6)!important}
@@ -3523,6 +3527,21 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
                   }),
                 ),
                 h('div', { className: 'fz3-set-desc' }, bootEnabled ? '每天首次打开 DSH 播放一次；关闭再开启会重置当天记录' : '关闭后不再播放 H.D.D 开机动画'),
+                /* 恢复「重播」：不刷新页面，直接让皮肤层回到 boot 相位重放一遍 */
+                h(
+                  'div',
+                  { className: 'fz3-set-actions' },
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'fz3-set-btn',
+                      title: '立刻重放 H.D.D 开机动画和问候',
+                      onClick: () => { try { window.dispatchEvent(new Event('fz3:replay-boot')) } catch (e) {} },
+                    },
+                    '重播开场动画',
+                  ),
+                ),
               ),
             ),
           ),
@@ -3986,6 +4005,18 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
       useEffect(() => {
         try { document.documentElement.dataset.fz3Phase = phase } catch (e) {}
       }, [phase])
+      /* 设置页「重播开场动画」：清掉当天记录并直接回到 boot 相位，
+         不刷新页面；播完按 boot → greet → dock 的正常流程回到主界面。
+         重播时 boot 相位会把 BOOT_DATE_KEY 写回今天，所以不会循环触发。 */
+      useEffect(() => {
+        const replay = () => {
+          try { localStorage.removeItem(BOOT_DATE_KEY) } catch (e) {}
+          markBootPlayed(false)
+          setPhase('boot')
+        }
+        window.addEventListener('fz3:replay-boot', replay)
+        return () => window.removeEventListener('fz3:replay-boot', replay)
+      }, [])
       /* 一进 boot 就记下今天：中途关掉窗口/刷新，同一天也不会再放第二遍。 */
       useEffect(() => {
         if (phase === 'boot') writeStored(BOOT_DATE_KEY, fz3DayStamp())
