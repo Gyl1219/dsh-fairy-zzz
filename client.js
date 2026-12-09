@@ -3527,6 +3527,21 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
                   }),
                 ),
                 h('div', { className: 'fz3-set-desc' }, bootEnabled ? '每天首次打开 DSH 播放一次；关闭再开启会重置当天记录' : '关闭后不再播放 H.D.D 开机动画'),
+                /* 恢复「重播」：不刷新页面，直接让皮肤层回到 boot 相位重放一遍 */
+                h(
+                  'div',
+                  { className: 'fz3-set-actions' },
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'fz3-set-btn',
+                      title: '立刻重放 H.D.D 开机动画和问候',
+                      onClick: () => { try { window.dispatchEvent(new Event('fz3:replay-boot')) } catch (e) {} },
+                    },
+                    '重播开场动画',
+                  ),
+                ),
               ),
             ),
           ),
@@ -3990,6 +4005,18 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
       useEffect(() => {
         try { document.documentElement.dataset.fz3Phase = phase } catch (e) {}
       }, [phase])
+      /* 设置页「重播开场动画」：清掉当天记录并直接回到 boot 相位，
+         不刷新页面；播完按 boot → greet → dock 的正常流程回到主界面。
+         重播时 boot 相位会把 BOOT_DATE_KEY 写回今天，所以不会循环触发。 */
+      useEffect(() => {
+        const replay = () => {
+          try { localStorage.removeItem(BOOT_DATE_KEY) } catch (e) {}
+          markBootPlayed(false)
+          setPhase('boot')
+        }
+        window.addEventListener('fz3:replay-boot', replay)
+        return () => window.removeEventListener('fz3:replay-boot', replay)
+      }, [])
       /* 一进 boot 就记下今天：中途关掉窗口/刷新，同一天也不会再放第二遍。 */
       useEffect(() => {
         if (phase === 'boot') writeStored(BOOT_DATE_KEY, fz3DayStamp())
