@@ -2262,10 +2262,14 @@ html[data-fz3-theme="light"] .AnXs9G_nav{box-shadow:inset -1px 0 0 rgba(16,17,16
 html[data-fz3-theme="light"] .AnXs9G_navTitle{color:rgba(16,17,16,.50)!important}
 html[data-fz3-theme="light"] .AnXs9G_navCell{color:rgba(16,17,16,.62)!important}
 html[data-fz3-theme="light"] .AnXs9G_navCell.AnXs9G_active,html[data-fz3-theme="light"] .AnXs9G_navCell.AnXs9G_active *{color:#0a0b08!important}
-/* 宿主用 <a> 实现的内联主按钮（设置页「充值」）：青柠底墨字，压过全局 a 规则 */
-._6qcDqa_linkButton{color:var(--fz3-cyan)!important}
-._6qcDqa_linkButton._6qcDqa_primary{background:var(--fz3-lime)!important;color:#0a0b08!important;font-weight:700!important;border-radius:999px!important}
-._6qcDqa_linkButton._6qcDqa_primary:hover{background:#e6ff52!important;color:#0a0b08!important}
+/* 宿主用 <a> 实现的内联主按钮（设置页「充值」）：青柠底墨字，压过全局 a 规则
+   2026-12-09：设置账户页 CSS-module 哈希从 _6qcDqa 换成 _7lc4_a，旧规则失效导致
+   青柠底上残留白字（看不见）。补上新哈希的选择器，保留旧哈希兼容老版本。 */
+._6qcDqa_linkButton,._7lc4_a_linkButton{color:var(--fz3-cyan)!important}
+._6qcDqa_linkButton._6qcDqa_primary,._7lc4_a_linkButton._7lc4_a_primary{background:var(--fz3-lime)!important;color:#0a0b08!important;font-weight:700!important;border-radius:999px!important}
+._6qcDqa_linkButton._6qcDqa_primary:hover,._7lc4_a_linkButton._7lc4_a_primary:hover{background:#e6ff52!important;color:#0a0b08!important}
+/* 双保险：任何用到「主按钮填充」token 的元素，字色一律按青柠底配墨字 */
+._7lc4_a_primary{color:#0a0b08!important}
 html[data-fz3-theme="light"] .AnXs9G_navCell:hover{background:rgba(16,17,16,.05)!important}
 html[data-fz3-theme="light"] .AnXs9G_header{box-shadow:inset 0 -1px 0 rgba(16,17,16,.12)!important}
 html[data-fz3-theme="light"] .AnXs9G_close{color:rgba(16,17,16,.6)!important}
