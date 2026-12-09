@@ -674,6 +674,13 @@ v1.7.2 的两处修复都是「边线装饰放错了形状」：
 - **SKIP**：视频右下角常驻 `SKIP ▸`，位置与欢迎页的 SKIP 一致（复用 `.fz3-skip2` 皮肤样式），点击直接进欢迎页；按钮需压在扫描线之上，基础样式给 `.fz3-boot-skip{z-index:4}`。
 - **重置**：关闭再开启开关会清掉「今天已播」，下一次打开 DSH 重新播放；关闭开关本身不会跳过欢迎页。
 
+### 16.19 重播按钮与设置弹窗层级（v2.2.6）
+
+- **控件**：外观页「开场动画」开关下新增「重播开场动画」按钮，沿用 `.fz3-set-btn`（与「试听问候」同规格）。
+- **层级**：宿主设置是 portal 到 `document.body` 的模态框（`role=dialog`，overlay `z-index:1000`），皮肤覆盖层在 frame 的 `.overlayLayer`（`z-index:20`）内；直接在设置里切 boot 相会被设置遮罩（50% 黑 + backdrop blur）挡住。按钮先调用宿主经 `settings.section` 传入的 `close` 收起设置，120ms 后再发 `fz3:replay-boot`；旧宿主没有 `close` 时退回直接播放。
+- **反馈**：重播不改变设置页布局；收起后立即看到整屏 boot 视频与问候，播完自动回到工作区。
+- **对比度**：设置账户页 CSS-module 哈希 `_6qcDqa` → `_7lc4_a`；皮肤保留两套选择器并给 `._7lc4_a_primary` 加墨字兜底，青柠底不再出现浅色文字。
+
 ## 17. 截图索引
 
 - 皮肤（欢迎页）：[浅色](img/skin-v17-light-home.jpg) / [深色](img/skin-v17-dark-home.jpg)（1624×1042，含侧栏、欢迎页、composer、幽灵 05）。

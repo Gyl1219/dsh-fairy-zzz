@@ -1,9 +1,9 @@
 {
   "name": "@sky_wing_dn/dsh-fairy-zzz",
-  "version": "2.2.5",
+  "version": "2.2.6",
   "updateNotes": [
-    "设置 → Fairy → 外观里的「重播」改成开场动画开关：开启后每天首次打开 DSH 播放一次，关闭后不再播放；视频右下角可点 SKIP 直接进欢迎页。",
-    "关闭再开启开关会重置「今天已播」，下一次打开 DSH 重新播放开场动画；欢迎页不受开关影响，随后仍自动进入主界面。"
+    "设置 → Fairy → 外观新增「重播开场动画」按钮：点击会先收起设置，再重播一遍 H.D.D 开机动画与欢迎页问候，不用重启或刷新。",
+    "修复设置账户页「充值」按钮在宿主新版上青柠底配白字、看不见的问题；新旧宿主 CSS-module 哈希都兼容。"
   ],
   "description": "Unofficial Zenless Zone Zero \"Fairy\" H.D.D skin for the DSH Web UI: boot animation, animated eye badge, hour-based greeting, Wire-Net Terminal host skin, always-on fee readout, and optional local GPT-SoVITS voice. Starts from AssassinVIX/fairy-zzz-plugin (MIT); eye artwork from Chengzhibense/Fairy-DSH (Apache-2.0); changelog in docs/CHANGELOG.md.",
   "type": "module",
@@ -17,6 +17,10 @@
     {
       "name": "Chengzhibense (Fairy-DSH, Apache-2.0)",
       "url": "https://github.com/Chengzhibense/Fairy-DSH"
+    },
+    {
+      "name": "mengmengjiang1999",
+      "url": "https://github.com/mengmengjiang1999"
     }
   ],
   "repository": {

@@ -685,6 +685,10 @@ window.__ModuleLoader__.load({
        新版本优先从 npm 清单的 updateNotes 字段读；已发布但没带字段的旧版本用这里的兜底，
        这样本机从 2.2.4 升 2.2.5 也能看到这一版改了什么。 */
     const UPDATE_NOTES_FALLBACK = {
+      '2.2.6': [
+        '设置 → Fairy → 外观新增「重播开场动画」：点击会先收起设置并重播一遍 H.D.D 开机动画与问候，不用重启或刷新。',
+        '修复设置账户页「充值」按钮在宿主新版上青柠底配白字、看不见的问题；新旧宿主 CSS-module 哈希都兼容。',
+      ],
       '2.2.5': [
         '设置 → Fairy → 外观里的「重播」改成开场动画开关：开启后每天首次打开 DSH 播放一次，关闭后不再播放；视频右下角可点 SKIP 直接进欢迎页。',
         '关闭再开启开关会重置「今天已播」，下一次打开 DSH 重新播放开场动画；欢迎页不受开关影响，随后仍自动进入主界面。',
@@ -3138,7 +3142,7 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
     })
 
     /* 设置页：语音开关、引擎状态、试听问候 / 测试语音 / 停止；开场动画开关在「外观」Tab */
-    function FairySettings() {
+    function FairySettings(props) {
       const voiceState = useVoice()
       const [engine, setEngine] = useState(null)
       const [engineBusy, setEngineBusy] = useState('')
@@ -3527,7 +3531,9 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
                   }),
                 ),
                 h('div', { className: 'fz3-set-desc' }, bootEnabled ? '每天首次打开 DSH 播放一次；关闭再开启会重置当天记录' : '关闭后不再播放 H.D.D 开机动画'),
-                /* 恢复「重播」：不刷新页面，直接让皮肤层回到 boot 相位重放一遍 */
+                /* 恢复「重播」：宿主设置是 portal 到 document.body 的模态框（z-index 1000），
+                   皮肤层在 frame 内（z-index 20）：不先收起设置，重播会被弹窗遮罩挡住。
+                   宿主通过 settings.section 的 close prop 暴露关闭动作，收起后再回 boot 相。 */
                 h(
                   'div',
                   { className: 'fz3-set-actions' },
@@ -3536,8 +3542,19 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
                     {
                       type: 'button',
                       className: 'fz3-set-btn',
-                      title: '立刻重放 H.D.D 开机动画和问候',
-                      onClick: () => { try { window.dispatchEvent(new Event('fz3:replay-boot')) } catch (e) {} },
+                      title: '收起设置并重放 H.D.D 开机动画和问候',
+                      onClick: () => {
+                        const replay = () => { try { window.dispatchEvent(new Event('fz3:replay-boot')) } catch (e) {} }
+                        /* 旧宿主没有 close prop 时退回直接播放（行为与合并前一致）。 */
+                        try {
+                          if (props && typeof props.close === 'function') {
+                            props.close()
+                            setTimeout(replay, 120)
+                            return
+                          }
+                        } catch (e) {}
+                        replay()
+                      },
                     },
                     '重播开场动画',
                   ),
