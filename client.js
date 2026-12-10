@@ -5412,6 +5412,107 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
       }
     }
 
+    /* ------------------------------------------------------------------ *
+     * v2 标记桥接层
+     * ------------------------------------------------------------------ */
+    /* 上游 v2-theme.css 用 252 个 data-* 属性定位 DOM，DSH 页面只自带 39 个 ——
+       纯 CSS 照搬只能命中 28.8% 的规则。这一层把「宿主确实有对应节点」的那批标记
+       按映射写到真实节点上；上游自有面板的标记（usage 面板 .hf-up-*、git chopsticks、
+       手机抽屉、远程节点面板）不写：那些 DOM 由上游 JS 注入，我们没有，写了也只是
+       给不存在的节点化妆。
+
+       映射只收录在 127.0.0.1:3150 实测存在、且作用域被宿主自带属性夹住的锚点：
+       - 侧栏整列 [class*="_sidebarCol"] / [data-slot="sidebar"]：shell-css 的基色、
+         字体、危险条纹、按钮方角全挂在 [data-cx-region="sidebar"] 上，实测只桥这一条
+         就能把整块侧栏皮肤拉起来；
+       - 会话头 header[class*="_header"]：header 区的配色/边框/按钮组；检查器面板
+         （[data-inspector-panel] 内的 header）不算，单独排除；
+       - 输入卡：uV2eYG_row 是底部工具栏行，uV2eYG_tools 是左侧工具组，
+         uV2eYG_trailing 是右侧发送组 —— 对应上游 data-composer-toolbar /
+         data-composer-tools / data-toolbar-fixed="start|end"。
+       每个选择器都带宿主自带属性（[data-composer-card]、header 标签名）做作用域，
+       不会误伤别处的同名类片段。 */
+    const V2_BRIDGE_RULES = [
+      { attr: 'data-cx-region', value: 'sidebar', selector: '[class*="_sidebarCol"], [data-slot="sidebar"]' },
+      {
+        attr: 'data-cx-region',
+        value: 'header',
+        selector: 'header[class*="_header"]',
+        skip: (el) => !!(el.closest && el.closest('[data-inspector-panel]')),
+      },
+      { attr: 'data-composer-toolbar', value: '', selector: '[data-composer-card] [class*="_row"]' },
+      { attr: 'data-composer-tools', value: '', selector: '[data-composer-card] [class*="_tools"]' },
+      { attr: 'data-toolbar-fixed', value: 'start', selector: '[data-composer-card] [class*="_tools"]' },
+      { attr: 'data-toolbar-fixed', value: 'end', selector: '[data-composer-card] [class*="_trailing"]' },
+    ]
+    /* 桥接状态：只在开关打开时挂 MutationObserver（React 重渲染会换掉节点），
+       关掉时把自己写过的属性整体摘掉。observer 只监听 childList/subtree ——
+       我们写属性不会触发它，不会自激；120ms 去抖扛住流式输出的高频变更。 */
+    const V2_BRIDGE = { observer: null, timer: 0, applied: new Set() }
+
+    function bridgeV2MarkersOnce() {
+      if (typeof document === 'undefined') return 0
+      let changed = 0
+      for (const rule of V2_BRIDGE_RULES) {
+        let list
+        try {
+          list = document.querySelectorAll(rule.selector)
+        } catch {
+          continue
+        }
+        for (const el of list) {
+          if (rule.skip && rule.skip(el)) continue
+          if (el.getAttribute(rule.attr) === rule.value) continue
+          el.setAttribute(rule.attr, rule.value)
+          V2_BRIDGE.applied.add(el)
+          changed++
+        }
+      }
+      return changed
+    }
+
+    function stopV2Bridge() {
+      if (V2_BRIDGE.observer) {
+        try { V2_BRIDGE.observer.disconnect() } catch {}
+        V2_BRIDGE.observer = null
+      }
+      if (V2_BRIDGE.timer) {
+        try { clearTimeout(V2_BRIDGE.timer) } catch {}
+        V2_BRIDGE.timer = 0
+      }
+      for (const el of V2_BRIDGE.applied) {
+        for (const rule of V2_BRIDGE_RULES) {
+          try { el.removeAttribute(rule.attr) } catch {}
+        }
+      }
+      V2_BRIDGE.applied.clear()
+    }
+
+    function startV2Bridge() {
+      if (typeof document === 'undefined' || !document.body) return
+      bridgeV2MarkersOnce()
+      if (V2_BRIDGE.observer) return
+      try {
+        V2_BRIDGE.observer = new MutationObserver(() => {
+          if (V2_BRIDGE.timer) return
+          V2_BRIDGE.timer = setTimeout(() => {
+            V2_BRIDGE.timer = 0
+            try { bridgeV2MarkersOnce() } catch {}
+          }, 120)
+        })
+        V2_BRIDGE.observer.observe(document.body, { childList: true, subtree: true })
+      } catch {}
+      /* 排查用：控制台敲 __fz3V2Bridge() 看桥了多少个节点、每条规则命中多少 */
+      try {
+        window.__fz3V2Bridge = () => V2_BRIDGE_RULES.map((rule) => ({
+          selector: rule.selector,
+          attr: rule.attr,
+          value: rule.value,
+          hits: document.querySelectorAll(rule.selector).length,
+        }))
+      } catch {}
+    }
+
     return {
       inject: ['slots', 'locale', 'theme', 'remote', 'remote.account', 'remote.pluginManager'],
       apply(ctx) {
@@ -5476,9 +5577,11 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
             const preset = readStored(V2_THEME_PRESET_KEY, 'amber')
             applyV2ThemeAttributes(enabled, preset)
             if (!enabled) {
+              stopV2Bridge()
               removeTag()
               return
             }
+            startV2Bridge()
             if (tag) return
             const existing = document.querySelector('style[data-plugin-css=' + JSON.stringify(tagId) + ']')
             if (existing) {
@@ -5512,6 +5615,7 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
           if (ctx && typeof ctx.effect === 'function') {
             ctx.effect(() => () => {
               V2_THEME_LISTENERS.delete(sync)
+              stopV2Bridge()
               removeTag()
             })
           }
