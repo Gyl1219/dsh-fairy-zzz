@@ -8,7 +8,7 @@
 
 [English](README.en.md) · [变更记录](docs/CHANGELOG.md) · [技术说明](docs/TECHNICAL.md) · [性能报告](docs/PERFORMANCE.md)
 
-![version](https://img.shields.io/badge/version-2.2.7-D8FA00?style=flat-square&labelColor=101110)
+![version](https://img.shields.io/badge/version-2.2.8-D8FA00?style=flat-square&labelColor=101110)
 [![npm](https://img.shields.io/npm/v/@sky_wing_dn%2Fdsh-fairy-zzz?style=flat-square&labelColor=101110&color=D8FA00)](https://www.npmjs.com/package/@sky_wing_dn/dsh-fairy-zzz)
 ![license](https://img.shields.io/badge/license-MIT-101110?style=flat-square)
 ![platform](https://img.shields.io/badge/DSH-Desktop%20%26%20Web-101110?style=flat-square)
@@ -66,7 +66,7 @@ v2.2.6 的两项社区改动来自 [@mengmengjiang1999](https://github.com/mengm
 | --- | --- |
 | ![语音与朗读设置](screenshots/04-settings.png) | ![外观与开场动画设置](screenshots/05-settings-appearance.png) |
 
-> 截图采自 v2.2.7（DSH 0.3.0-rc.2，隔离的无账号空白 profile，因此电费余额显示「—」）。界面细节可能随后续版本继续调整。当前样式规范见 [docs/UI-DESIGN.md](docs/UI-DESIGN.md) 与 [docs/skin/](docs/skin/)。
+> 截图采自 v2.2.7（DSH 0.3.0-rc.2，隔离的无账号空白 profile，因此电费余额显示「—」；v2.2.8 仅同步 README 截图到 npm，界面不变）。界面细节可能随后续版本继续调整。当前样式规范见 [docs/UI-DESIGN.md](docs/UI-DESIGN.md) 与 [docs/skin/](docs/skin/)。
 
 ## 特性
 
@@ -303,7 +303,7 @@ GitHub Release 附 `npm pack` 生成的 tarball；从 npm 装的用户下次打�
 
 ## 变更记录
 
-主要节点：v1.1–v1.6 性能与眼徽重写；v1.7 绳网终端皮肤、电费读数、开机颜色校正；v2.0 一键自更新；v2.0.3 电费坞贴底、不再压住会话列表；v2.0.4 内置 Anton 标题字体、朗读文本预处理；v2.1.0 眼徽只在工作区显示、设置页分「语音 / 外观」标签页、侧栏字标与更新胶囊重新对齐、修复滚动条被渐隐层压暗；v2.1.1 语音设置卡收拢、键盘焦点框补全；v2.2.0 本地语音引擎随 DSH 退出自动回收，不再残留 python 进程；v2.2.1 电费坞改为不透明实底，修加载态与滚动时与工作区列表叠字；v2.2.2 修复 Windows 浅色系统下对话正文与设置页文字看不清的问题；v2.2.3 更新浮层列出本次更新、朗读按视觉段落分块；v2.2.4 分屏窄窗下侧栏收起时自动隐藏字标、更新胶囊与电费坞，不再压住会话标题栏和输入框；v2.2.5 开场动画改为开关、每天首次播放一次并支持 SKIP，关闭再开启会重置当天记录；v2.2.6 外观页恢复「重播开场动画」按钮（先收起设置再重播），并兼容宿主设置账户页 CSS 哈希变化、修复充值按钮对比度（社区贡献）；v2.2.7 电费坞改为侧栏页脚流内布局（不再压住列表与 DSH 通知），修复 Win+左/右吸附后眼徽蓝底丢失与双击右键复位失效（DSH 0.3.x 适配）。逐版本的用户可见改动见 [docs/CHANGELOG.md](docs/CHANGELOG.md)；实现细节与设计取舍在 [docs/TECHNICAL.md](docs/TECHNICAL.md)。
+主要节点：v1.1–v1.6 性能与眼徽重写；v1.7 绳网终端皮肤、电费读数、开机颜色校正；v2.0 一键自更新；v2.0.3 电费坞贴底、不再压住会话列表；v2.0.4 内置 Anton 标题字体、朗读文本预处理；v2.1.0 眼徽只在工作区显示、设置页分「语音 / 外观」标签页、侧栏字标与更新胶囊重新对齐、修复滚动条被渐隐层压暗；v2.1.1 语音设置卡收拢、键盘焦点框补全；v2.2.0 本地语音引擎随 DSH 退出自动回收，不再残留 python 进程；v2.2.1 电费坞改为不透明实底，修加载态与滚动时与工作区列表叠字；v2.2.2 修复 Windows 浅色系统下对话正文与设置页文字看不清的问题；v2.2.3 更新浮层列出本次更新、朗读按视觉段落分块；v2.2.4 分屏窄窗下侧栏收起时自动隐藏字标、更新胶囊与电费坞，不再压住会话标题栏和输入框；v2.2.5 开场动画改为开关、每天首次播放一次并支持 SKIP，关闭再开启会重置当天记录；v2.2.6 外观页恢复「重播开场动画」按钮（先收起设置再重播），并兼容宿主设置账户页 CSS 哈希变化、修复充值按钮对比度（社区贡献）；v2.2.7 电费坞改为侧栏页脚流内布局（不再压住列表与 DSH 通知），修复 Win+左/右吸附后眼徽蓝底丢失与双击右键复位失效（DSH 0.3.x 适配）；v2.2.8 仅更新 README 截图与文档（新对话主界面、居中问好、眼徽状态、设置页面），无功能改动。逐版本的用户可见改动见 [docs/CHANGELOG.md](docs/CHANGELOG.md)；实现细节与设计取舍在 [docs/TECHNICAL.md](docs/TECHNICAL.md)。
 
 ## 许可
 

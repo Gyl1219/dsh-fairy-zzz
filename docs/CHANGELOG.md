@@ -4,6 +4,14 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。记录原则：小改动一行带过，大版本 / 大功能才展开。
 
+## [2.2.8] — 2026-12-14
+
+### 变更
+
+- **更新 README 截图**：重新拍摄「新对话的主界面」「居中问好」「设置 · 语音与朗读」「设置 · 外观与开场动画」（DSH 0.3.0-rc.2，隔离的无账号空白 profile）；新增 `screenshots/06-main.png`，替换 `02-greet.png`、`04-settings.png`、`05-settings-appearance.png`；README 顶部大图改为新对话主界面，截图区依次为居中问好、眼徽状态、设置页面。
+- `screenshots.json` 把 `06-main.png` 置首、`01-boot.png` 置末；`docs/TECHNICAL.md` 截图数量与 §13.3 说明同步更新。
+- 仅同步 README / 截图到 npm，无功能改动；版本号 2.2.7 → 2.2.8。
+
 ## [2.2.7] — 2026-12-14
 
 ### 修复

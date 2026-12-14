@@ -1,10 +1,8 @@
 {
   "name": "@sky_wing_dn/dsh-fairy-zzz",
-  "version": "2.2.7",
+  "version": "2.2.8",
   "updateNotes": [
-    "修复 Win+左/右吸附成半屏后眼徽蓝色底盘丢失的问题；每份眼徽的渐变定义各自独立，不再受侧栏收起影响。",
-    "修复 Win+左/右吸附后双击右键复位失效的问题：侧栏收起时也会立即回到默认位置，不用等还原窗口。",
-    "电费坞改为侧栏页脚内的正常布局：不再压住工作区列表和 DSH 通知，窄窗/折叠时自动隐藏；旧宿主保留原兜底。"
+    "仅更新 README 截图与文档（新对话主界面、居中问好、眼徽状态、设置页面）；功能与 2.2.7 完全相同，无需特意更新。"
   ],
   "description": "Unofficial Zenless Zone Zero \"Fairy\" H.D.D skin for the DSH Web UI: boot animation, animated eye badge, hour-based greeting, Wire-Net Terminal host skin, always-on fee readout, and optional local GPT-SoVITS voice. Starts from AssassinVIX/fairy-zzz-plugin (MIT); eye artwork from Chengzhibense/Fairy-DSH (Apache-2.0); changelog in docs/CHANGELOG.md.",
   "type": "module",
