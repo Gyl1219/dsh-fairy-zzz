@@ -479,14 +479,14 @@ v1.6.0 的取舍：**单份 SVG，每 66.7ms 改写 `#corners` / `#fz3-lens` / `
 | `assets/icon-180.png` | 32,158 | 插件图标 |
 | `assets/zzz-pattern.webp` | 30,356 | 1600×1746 字墙底纹（v1.7.5）：深色画布的背景层 |
 | `assets/voice/greet-*.mp3` | 合计 2,708,325（25 段：原 5 段 404,577 + 新增 20 段 2,303,748；v1.5.1 按原草稿重录后） | 预录问候：每个时段 5 条，按时段随机播放且不连续重复；`text` 是屏幕简洁版、音频是富文本台词，二者允许不一致 |
-| `screenshots/*.png` | 4 张 | README 用截图 |
+| `screenshots/*.png` | 6 张 | README / 插件列表用截图（01 boot、02 greet、03 eye states、04 voice settings、05 appearance settings、06 main） |
 | `docs/img/*` | 19 个（自绘对照 7 + 官网 / wiki 参考 12） | 文档配图（见下）。皮肤期快照、电费读数、GPU 前后对照共 20 张窗口截图在 v1.7.5 全部移除——它们都带着侧栏工作区名与会话标题（见 13.3） |
 
 `docs/img/` 实测大小：`before-after-dock-eye.png` 234,947；`eye-layers.png` 158,469；`eye-lively-before-after.png` 233,082；`gpu-attribution.png` 63,363（自绘柱状图）；`greet-lift-before-after.png` 619,931；`hero-brand-mark.png` 52,357；`lid-edge-fix.png` 412,667（半闭眼白边修复前后对照）；`ref-*.jpg` 12 张为官网 / wiki 截图。**`eye-lively-before-after.png`（眼球动效前后对比）与 `eye-layers.png`（眼球渲染管线示意）在 v1.6.0 按「单 SVG + 15fps 向量重绘」重绘**。
 
 ### 13.3 截图规矩
 
-仓库里不放"整窗截图"：侧栏会带出工作区名、会话标题、电费余额这类私人信息。需要配图时只截三样：眼球本身、字标、自绘图表；确需整窗时用无账号的空白 profile 现拍，不拿日常窗口。
+仓库里不放"整窗截图"：侧栏会带出工作区名、会话标题、电费余额这类私人信息。需要配图时只截三样：眼球本身、字标、自绘图表；确需整窗时用无账号的空白 profile 现拍，不拿日常窗口（README 的「新对话的主界面」即按此规矩在无账号空白 profile 中现拍，因此电费余额为「—」）。
 
 ### 13.2 不发布的东西
 

@@ -22,7 +22,7 @@ dsh plugin --profile desktop add @sky_wing_dn/dsh-fairy-zzz
 
 </div>
 
-![开机动画](screenshots/01-boot.png)
+![新对话的主界面](screenshots/06-main.png)
 
 ## 这是什么
 
@@ -62,11 +62,11 @@ v2.2.6 的两项社区改动来自 [@mengmengjiang1999](https://github.com/mengm
 | --- | --- |
 | ![居中问好](screenshots/02-greet.png) | ![眼徽状态](screenshots/03-eye-states.png) |
 
-| 语音与朗读 | 外观与开场动画 |
+| 设置 · 语音与朗读 | 设置 · 外观与开场动画 |
 | --- | --- |
 | ![语音与朗读设置](screenshots/04-settings.png) | ![外观与开场动画设置](screenshots/05-settings-appearance.png) |
 
-> 截图采自 v2.1.1；v2.2.0 未改界面；v2.2.1 只把侧栏电费坞底板改为不透明实底；v2.2.2 只修浅色系统下的文字与控件对比度；v2.2.3 新增更新浮层的「本次更新」列表、优化朗读分块；v2.2.4 只修分屏窄窗下侧栏收起时的浮层遮挡；v2.2.5 把开场动画的「重播」按钮改成开关，并在视频右下角增加 `SKIP`；v2.2.6 在开场动画下方加入「重播开场动画」按钮（截图未更新）；v2.2.7 把电费坞改为侧栏页脚流内布局并修 Win+左右吸附下眼徽蓝底与复位问题（截图未更新）。主界面截图不变。界面细节可能随后续版本继续调整。当前样式规范见 [docs/UI-DESIGN.md](docs/UI-DESIGN.md) 与 [docs/skin/](docs/skin/)。
+> 截图采自 v2.2.7（DSH 0.3.0-rc.2，隔离的无账号空白 profile，因此电费余额显示「—」）。界面细节可能随后续版本继续调整。当前样式规范见 [docs/UI-DESIGN.md](docs/UI-DESIGN.md) 与 [docs/skin/](docs/skin/)。
 
 ## 特性
 

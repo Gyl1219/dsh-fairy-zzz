@@ -22,7 +22,7 @@ dsh plugin --profile desktop add @sky_wing_dn/dsh-fairy-zzz
 
 </div>
 
-![Boot screen](screenshots/01-boot.png)
+![New conversation](screenshots/06-main.png)
 
 ## What this is
 
@@ -62,11 +62,11 @@ The two community changes in v2.2.6 come from [@mengmengjiang1999](https://githu
 | --- | --- |
 | ![Greeting](screenshots/02-greet.png) | ![Eye states](screenshots/03-eye-states.png) |
 
-| Voice & speech | Appearance & boot animation |
+| Settings · Voice & speech | Settings · Appearance & boot animation |
 | --- | --- |
 | ![Voice and speech settings](screenshots/04-settings.png) | ![Appearance and boot animation settings](screenshots/05-settings-appearance.png) |
 
-> Screenshots come from v2.1.1; v2.2.0 does not change the UI, v2.2.1 only makes the sidebar fee dock an opaque solid panel, v2.2.2 only fixes text and control contrast on light-mode systems, v2.2.3 adds the update-notes list to the update popover and improves speech chunking, v2.2.4 only fixes overlays covering the UI when the sidebar collapses in a narrow split-screen window, v2.2.5 turns the boot-animation replay button into a switch and adds a `SKIP` button, v2.2.6 adds a "Replay boot animation" button under the switch (screenshots not updated), and v2.2.7 moves the fee dock into the sidebar footer flow and fixes the eye badge's blue disc / double-right-click reset after a Win+Left/Right snap (screenshots not updated) — none of them change the main UI. Details may continue to change in later versions. The live look is specified in [docs/UI-DESIGN.md](docs/UI-DESIGN.md) and [docs/skin/](docs/skin/).
+> Screenshots taken from v2.2.7 (DSH 0.3.0-rc.2, isolated signed-out blank profile; the fee balance therefore reads "—"). Details may continue to change in later versions. The live look is specified in [docs/UI-DESIGN.md](docs/UI-DESIGN.md) and [docs/skin/](docs/skin/).
 
 ## Features
 
