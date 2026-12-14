@@ -4,6 +4,19 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。记录原则：小改动一行带过，大版本 / 大功能才展开。
 
+## [2.2.7] — 2026-12-14
+
+### 修复
+
+- **Win + 左/右吸附后眼徽蓝色底盘丢失**：多份眼徽 SVG 共用同一组渐变 / clipPath id，`url(#id)` 按文档顺序解析；Windows 标题栏模式下窗口吸附成半屏、侧栏收起为 0 宽后，靠前的副本不再渲染或被 `display:none` 隐藏，隐藏子树里的渐变失效，主眼的 `#outer-disc` 填色丢失。现在按注入位置给渐变 / 裁切 id 加唯一后缀（`eyeSvg(scope)`），每份眼徽自带定义，不再依赖文档顺序。
+- **Win + 左/右吸附后双击右键复位失效**：吸附成半屏时侧栏被收起（Windows 标题栏模式下宽 0），`measureRegion()` 量到的左缘为 0，旧逻辑把 `region.left === 0` 当成「侧栏还没渲染」直接跳过默认落位；复位虽清掉了自定义坐标，`--fz3-dock-x/y` 却没更新，要等还原窗口触发 resize 才重排。现在只有侧栏节点不存在时才等待；侧栏存在但不占可视区时允许以窗口左缘为默认落位。
+- **电费坞遮挡工作区列表与 DSH 通知**：DSH 0.3.x 的列表区改为整块滚动区，旧版给 `regionArea` 垫 `padding-bottom` 已拦不住列表铺到页脚上；同时 DSH 通知卡片在页脚上方上浮，和电费坞抢同一位置。现在 `BillDock` 通过 `react-dom` portal 把电费坞放进侧栏页脚（通知行与账户行之间），成为正常流内块：列表自然让出高度、通知显示在电费坞上方，不再需要 fixed 叠层 / 高 z-index / 列表预留；侧栏折叠或抽屉关闭时隐藏；找不到该页脚结构的老宿主保留原 fixed 兜底。
+
+### 变更
+
+- 适配 DSH 0.3.x 侧栏 DOM（`_footArea` / `_settingsArea` / `_triggerRow`、`data-sidebar-collapsed`）；眼徽 SVG 的渐变与 `fz3-lid-edge-clip` 按注入位置隔离。
+- 版本号 2.2.6 → 2.2.7。
+
 ## [2.2.6] — 2026-12-09
 
 ### 新增

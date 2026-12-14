@@ -681,6 +681,14 @@ v1.7.2 的两处修复都是「边线装饰放错了形状」：
 - **反馈**：重播不改变设置页布局；收起后立即看到整屏 boot 视频与问候，播完自动回到工作区。
 - **对比度**：设置账户页 CSS-module 哈希 `_6qcDqa` → `_7lc4_a`；皮肤保留两套选择器并给 `._7lc4_a_primary` 加墨字兜底，青柠底不再出现浅色文字。
 
+### 16.20 电费坞页脚流内布局与 Win+吸附适配（v2.2.7）
+
+- **电费坞落点**：`.fz3-bill` 不再 fixed 在 overlay 里，而是由 `BillDock` portal 到侧栏页脚 `_settingsArea` 的 noticeRow 与账户行（`_triggerRow`）之间，外层 `.fz3-bill-seat` 左右各 4px 内边距、上下 6/3px，保持 255px 卡片宽度与「账户行上方」的位置；页脚随之增高，工作区列表自动停在电费坞上方。
+- **通知与列表**：DSH 通知（noticeRow 内 `bottom:0` 上浮）现在落在电费坞上方，不再被不透明底板挡住；电费坞也不再拦截列表行 / 悬停卡片的点击（自身在独立布局位里，`user-select:none`）。
+- **兜底与收起**：找不到 `_triggerRow` 的老宿主退回 fixed + `--fz3-bill-bottom` / `--fz3-bill-reserve`；折叠 / 窄轨 / 抽屉关闭时 `[data-sidebar-collapsed="true"] .fz3-bill-seat{display:none}`。
+- **眼徽**：每份 `FAIRY_EYE_SVG` 的渐变与 `fz3-lid-edge-clip` 带唯一后缀，蓝底盘在主眼内自洽；Windows 吸附后半屏、侧栏 0 宽时不再丢失。
+- **复位**：吸附成半屏（侧栏 0 宽、左缘=0）时双击右键立即回到窗口左缘中部的默认位；还原窗口后默认位跟随侧栏右缘重排。
+
 ## 17. 截图索引
 
 - 皮肤（欢迎页）：[浅色](img/skin-v17-light-home.jpg) / [深色](img/skin-v17-dark-home.jpg)（1624×1042，含侧栏、欢迎页、composer、幽灵 05）。

@@ -4,6 +4,13 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const h = React.createElement
     const { useCallback, useEffect, useLayoutEffect, useRef, useState } = React
+    /* v2.2.7：电费坞优先 portal 到侧栏页脚（正常布局块），不再靠 fixed + 高 z-index 叠在列表 / 通知上。
+       宿主 0.3.x 的共享模块表里有 react-dom；老宿主没有或没这段 DOM 时退回原来的 fixed 叠层。 */
+    let createPortal = null
+    try {
+      const ReactDOM = require('react-dom')
+      if (ReactDOM && typeof ReactDOM.createPortal === 'function') createPortal = ReactDOM.createPortal
+    } catch (e) {}
 
     const NS = 'fairy-zzz'
     const PKG = '@sky_wing_dn/dsh-fairy-zzz'
@@ -104,6 +111,26 @@ window.__ModuleLoader__.load({
 
 
     /* FZ3_ASSETS_END */
+    /* v2.2.7（修复 Win+方向键吸附后眼徽蓝底丢失）：同一份 FAIRY_EYE_SVG 会被注入多份——宿主侧栏字标、
+       hero 字标、插件侧栏字标、设置页小眼、主眼 + 5 份花屏克隆。各份里的渐变 / clipPath id 原本完全相同，
+       而 SVG 的 url(#id) 按文档顺序解析到最靠前的那一份。Windows 标题栏模式下，Win+方向键把窗口吸附成半屏后，
+       宿主侧栏自动收成窄轨（不再渲染宽字标），插件也把自己的 .fz3-sb-brand 设为 display:none——最靠前的
+       那份 SVG 一旦在 display:none 子树里，它定义的渐变就失效，主眼 #outer-disc 的 fill="url(#outer-gradient)"
+       解析不到，蓝色底盘整块消失（只剩白巩膜/虹膜/白色描边）。
+       这里给「只在本 SVG 内部被引用」的 id 按注入位置加唯一后缀，让每份 SVG 自带一套定义，不再依赖文档顺序；
+       #corners / #sclera / #iris-* 等元素 id 与 #fz3-lid-clip 仍由运行时和 CSS 使用，保持原样。 */
+    const EYE_SCOPED_IDS = ['outer-gradient', 'outer-halo-gradient', 'sclera-halo-gradient', 'highlight-halo-gradient', 'fz3-lid-edge-clip']
+    const eyeSvgCache = {}
+    const eyeSvg = (scope) => {
+      if (eyeSvgCache[scope]) return eyeSvgCache[scope]
+      let svg = FAIRY_EYE_SVG
+      for (const id of EYE_SCOPED_IDS) {
+        const next = id + '-' + scope
+        svg = svg.split('id="' + id + '"').join('id="' + next + '"').split('url(#' + id + ')').join('url(#' + next + ')')
+      }
+      eyeSvgCache[scope] = svg
+      return svg
+    }
     /* ------------------------------------------------------------------ *
      * ———————————— */
     const ZH = {
@@ -685,6 +712,10 @@ window.__ModuleLoader__.load({
        新版本优先从 npm 清单的 updateNotes 字段读；已发布但没带字段的旧版本用这里的兜底，
        这样本机从 2.2.4 升 2.2.5 也能看到这一版改了什么。 */
     const UPDATE_NOTES_FALLBACK = {
+      '2.2.7': [
+        '修复 Win+左/右吸附成半屏后眼徽蓝底丢失、双击右键复位失效：每份眼徽的渐变定义各自独立，折叠状态下也能立即回到默认位置。',
+        '电费坞改为侧栏页脚内的正常布局：不再压住工作区列表与 DSH 通知，窄窗/折叠时自动隐藏；旧宿主保留原兜底。',
+      ],
       '2.2.6': [
         '设置 → Fairy → 外观新增「重播开场动画」：点击会先收起设置并重播一遍 H.D.D 开机动画与问候，不用重启或刷新。',
         '修复设置账户页「充值」按钮在宿主新版上青柠底配白字、看不见的问题；新旧宿主 CSS-module 哈希都兼容。',
@@ -1896,19 +1927,29 @@ html[data-fz3-theme="light"] .fz3-set-switch[data-on="1"]::after{background:#041
    不再留 6px 缝，避免列表行从缝里透出来。
    底色固定 #101110：皮肤里 .wtg9ga_root 在深 / 浅主题都强制这个墨黑底，
    不能跟宿主 --dsw-specific-sidebar-fill（浅色下是 #f9fafb）走，否则浅色主题会变成浅色底。
-   位置：具体值由 BillDock 实测页脚 top 后写进 --fz3-bill-bottom（窗口高度 / 页脚高度变化
-   会跟着重算）；86px 只是 JS 未生效时的兜底。
-   同时 BillDock 把「电费坞高度 + 上下留白」写进 --fz3-bill-reserve，侧栏列表区底部
-   让出等高的空白（见下方 regionArea 规则）：滚到底时最后一行停在电费坞上方；
-   中途滚过的行则被不透明底板挡住，不会和读数叠字。
+   位置（fixed 兜底模式）：具体值由 BillDock 实测页脚 top 后写进 --fz3-bill-bottom（窗口高度 / 页脚高度变化
+   会跟着重算）；86px 只是 JS 未生效时的兜底。同时写 --fz3-bill-reserve 让侧栏列表区底部
+   让出等高的空白（见下方 regionArea 规则）。
    这里就是电费唯一的出口：不再有气泡，也没有点击；眼徽退回纯状态指示。
-   数据走 usageCache 的 30s / 60s TTL，20s 轮询基本都命中缓存，不会反复解压会话日志。 */
+   数据走 usageCache 的 30s / 60s TTL，20s 轮询基本都命中缓存，不会反复解压会话日志。
+   v2.2.7：DSH 0.3.x 的列表区改成 100cqh 的整块滚动区，旧版「给 regionArea 垫 padding-bottom」
+   已经拦不住列表铺到页脚上：电费坞会盖住工作区行，并且和 DSH 通知（浮在 footer 上方的 notice 卡片）
+   抢同一块位置。现在 BillDock 用 portal 把电费坞放进侧栏页脚（noticeRow 与账户行之间），成为
+   正常流内块：列表自然让出高度、通知浮在页脚上方、电费坞留在页脚里，三者互不遮挡；
+   也不再需要 fixed / z-index / reserve。下面这套 fixed 规则只在老宿主找不到页脚落点时兜底。 */
 .fz3-bill{
   position:fixed;left:12px;bottom:var(--fz3-bill-bottom,86px);width:255px;z-index:2;box-sizing:border-box;
   display:grid;gap:1px;padding:8px 10px 9px;border-radius:8px;
-  pointer-events:auto;background:#101110;border:1px solid rgba(255,255,255,.09);
+  pointer-events:auto;user-select:none;background:#101110;border:1px solid rgba(255,255,255,.09);
   font-family:var(--fz3-font);font-size:14px;line-height:1.45;color:rgba(242,242,238,.72);
 }
+/* v2.2.7：电费坞的流内落点（BillDock portal 到 noticeRow 与账户行之间）。
+   宽度沿用原卡片：settingsArea 内宽减去左右各 4px 留白，与之前 left:12 / width:255 的观感一致；
+   页脚高度随电费坞增长，scrollRegion 自动缩短，工作区列表不再铺到它下面。 */
+.fz3-bill-seat{flex:none;min-width:0;padding:6px 4px 3px;box-sizing:border-box}
+.fz3-bill-seat .fz3-bill{position:static;left:auto;bottom:auto;width:auto;max-width:none;z-index:auto;margin:0}
+/* 侧栏折叠 / 分屏窄轨时与旧 fixed 版一样收起（旧版靠 .fz3-layer[data-sidebar="collapsed"]）。 */
+[data-sidebar-collapsed="true"] .fz3-bill-seat{display:none!important}
 .fz3-bill-head{margin-bottom:6px;font-family:var(--fz3-mono);font-size:15px;font-weight:700;letter-spacing:.06em;color:rgba(216,250,0,.86)}
 .fz3-bill-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .fz3-bill-k{color:rgba(242,242,238,.72);white-space:nowrap}
@@ -1938,10 +1979,9 @@ html[data-fz3-theme="light"] .fz3-bill[data-tone="peak"] .fz3-bill-clock{color:#
 .fz3-layer[data-sidebar="collapsed"] .fz3-bill,
 .fz3-layer[data-sidebar="collapsed"] .fz3-upd{display:none!important}
 
-/* v2.0.3：侧栏工作区列表区底部让出电费坞的高度，列表最后一行永远停在电费坞上方。
-   变量由 BillDock 实测写入（电费坞高度 + 14px），默认 0 = 不占位。
-   regionArea 是 flex 列 + overflow:hidden，padding-bottom 只会缩内层滚动区的底边，
-   不会把页脚顶走（已按宿主 content-box 实测：regionArea 高度不变，列表 -152px）。 */
+/* v2.0.3：侧栏工作区列表区底部让出电费坞的高度（仅 v2.2.7 之前的 fixed 兜底模式用）。
+   v2.2.7：0.3.x 走流内 seat 后不再写 --fz3-bill-reserve，列表高度由页脚自然让出；
+   这里保留给老宿主兜底，默认 0 = 不占位。 */
 [class*="_regionArea"]{padding-bottom:var(--fz3-bill-reserve,0px)}
 
 /* ==================================================================
@@ -3126,7 +3166,7 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
         h('div', {
           className: 'fz3-eye-svg',
           'aria-hidden': 'true',
-          dangerouslySetInnerHTML: { __html: FAIRY_EYE_SVG },
+          dangerouslySetInnerHTML: { __html: eyeSvg('core') },
         }),
         h(
           'span',
@@ -3134,7 +3174,7 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
           [0, 1, 2, 3, 4].map((index) => h(
             'span',
             { key: index, className: 'fz3-gband', 'data-slice': String(index + 1) },
-            h('span', { dangerouslySetInnerHTML: { __html: FAIRY_EYE_SVG } }),
+            h('span', { dangerouslySetInnerHTML: { __html: eyeSvg('glitch-' + index) } }),
           )),
         ),
         h('span', { className: 'fz3-eye-flicker', 'aria-hidden': 'true' }),
@@ -3369,7 +3409,7 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
         h(
           'div',
           { className: 'fz3-set-head' },
-          h('span', { className: 'fz3-set-eye', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: FAIRY_EYE_SVG } }),
+          h('span', { className: 'fz3-set-eye', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: eyeSvg('settings') } }),
           h(
             'div',
             null,
@@ -3572,7 +3612,7 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
         h('span', {
           className: 'fz3-brandmark-eye',
           'aria-hidden': 'true',
-          dangerouslySetInnerHTML: { __html: FAIRY_EYE_SVG },
+          dangerouslySetInnerHTML: { __html: eyeSvg('brandmark') },
         }),
       )
     }
@@ -3598,7 +3638,7 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
         h('span', {
           className: 'fz3-hero-brand-eye',
           'aria-hidden': 'true',
-          dangerouslySetInnerHTML: { __html: FAIRY_EYE_SVG },
+          dangerouslySetInnerHTML: { __html: eyeSvg('hero') },
         }),
       )
     }
@@ -3770,6 +3810,8 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
       const alive = useRef(true)
       const flipRef = useRef(0)
       const dockRef = useRef(null)
+      /* v2.2.7：流内 seat 的宿主节点；null = 还没找到 / 老宿主，走下面的 fixed 兜底。 */
+      const [seat, setSeat] = useState(null)
 
       const refresh = useCallback(async (force) => {
         const [usage, balance] = await Promise.all([loadUsage(!!force), loadBalance(!!force)])
@@ -3789,13 +3831,86 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
         }
       }, [refresh])
 
-      /* v2.0.3：电费坞贴住侧栏页脚上沿，并把自身高度让给工作区列表区。
+      /* v2.2.7：电费坞的流内落点。
+         找到侧栏页脚里的账户行（_triggerRow），把 seat 插到它前面——也就是 noticeRow 之后：
+         - 列表区（scrollRegion / regionArea）自动缩短到页脚上沿，工作区行不会再被电费坞盖住；
+         - DSH 通知卡片（noticeRow 里绝对定位、bottom:0 向上浮）落在电费坞上方，不会被电费坞挡住；
+         - 电费坞仍在账户行上方、页脚区域里，和原来的视觉位置一致。
+         找不到（DSH 0.2.x 没有 _settingsArea / _triggerRow）时退回 fixed 兜底。
+         侧栏折叠 / 抽屉关着用 CSS 隐藏 seat；宿主重挂页脚时由 MutationObserver 重新插回。 */
+      useEffect(() => {
+        if (!createPortal) return undefined
+        const root = document.documentElement
+        let el = null
+        let timer = null
+        let tries = 0
+        let alive = true
+        let observer = null
+        const findAnchor = () => {
+          const area = document.querySelector('[class*="_settingsArea"]')
+          const row = area && area.querySelector('[class*="_triggerRow"]')
+          return row && row.parentNode ? row : null
+        }
+        const attach = () => {
+          if (!alive) return false
+          if (el && el.isConnected) return true
+          const row = findAnchor()
+          if (!row) return false
+          if (!el) {
+            el = document.createElement('div')
+            el.className = 'fz3-bill-seat'
+            el.setAttribute('data-fz3-bill-seat', '')
+          }
+          row.parentNode.insertBefore(el, row)
+          root.style.removeProperty('--fz3-bill-bottom')
+          root.style.removeProperty('--fz3-bill-reserve')
+          setSeat(el)
+          return true
+        }
+        const tick = () => {
+          if (attach()) return
+          if (!alive || tries >= 20) return
+          tries += 1
+          timer = setTimeout(tick, 300)
+        }
+        tick()
+        try {
+          observer = new MutationObserver(() => {
+            if (!alive || (el && el.isConnected)) return
+            if (timer) return
+            timer = setTimeout(() => {
+              timer = null
+              if (!alive || attach()) return
+              if (el) {
+                try { el.remove() } catch (e) {}
+                el = null
+              }
+              setSeat(null)
+            }, 300)
+          })
+          observer.observe(document.body, { childList: true, subtree: true })
+        } catch (e) {}
+        return () => {
+          alive = false
+          if (timer) clearTimeout(timer)
+          if (observer) observer.disconnect()
+          if (el) {
+            try { el.remove() } catch (e) {}
+          }
+          root.style.removeProperty('--fz3-bill-bottom')
+          root.style.removeProperty('--fz3-bill-reserve')
+        }
+      }, [])
+
+      /* v2.0.3：电费坞贴住侧栏页脚上沿，并把自身高度让给工作区列表区（fixed 兜底模式）。
          v2.2.1：底边与页脚上沿齐平（原来留 6px 缝，列表行会从缝里透出来）。
          只写两个 CSS 变量，不动宿主 DOM：
            --fz3-bill-bottom   电费坞底边 = 页脚 top 反算（窗口 / 页脚高度变化自动跟随）
            --fz3-bill-reserve  列表区底部预留 = 电费坞高 + 14px（列表滚到底也压不到坞）
          侧栏收起 / 页脚不可见时 apply() 返回 false，保持 CSS 兜底值，不硬挪。 */
       useEffect(() => {
+        /* v2.2.7：流内 seat 已接管时不再做 fixed 定位 / 列表预留。 */
+        if (seat) return undefined
         const root = document.documentElement
         let tries = 0
         let timer = null
@@ -3855,7 +3970,7 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
           root.style.removeProperty('--fz3-bill-bottom')
           root.style.removeProperty('--fz3-bill-reserve')
         }
-      }, [])
+      }, [seat])
 
       const usage = data.usage
       const balance = data.balance
@@ -3877,7 +3992,7 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
       const rateLabel = peak ? (peak.offPeak ? '五倍电费' : '十倍电费') : '电费倍率'
       const rateValue = peak ? (nextAt ? (left > 0 ? clockText(left) : '切换中') : peak.offPeak ? '五倍' : '十倍') : '—'
 
-      return h(
+      const bill = h(
         'div',
         { ref: dockRef, className: 'fz3-bill', 'data-tone': tone, 'data-loading': usage || balance ? '0' : '1' },
         h('div', { className: 'fz3-bill-head' }, 'Fairyの电费'),
@@ -3908,6 +4023,8 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
         ),
         h('div', { className: 'fz3-bill-note' }, '工作日 09–12、14–18 十倍电费，其余时段五倍'),
       )
+      /* v2.2.7：seat 就绪后 portal 到侧栏页脚；否则退回上面的 fixed 叠层。 */
+      return seat && createPortal ? createPortal(bill, seat) : bill
     }
 
     /* ------------------------------------------------------------------ *
@@ -4589,7 +4706,17 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
             const left = guessLeft(window.innerWidth)
             if (left) region.left = left
           }
-          if (!region.left) return false
+          /* v2.2.7（修复 Win+左右吸附成半屏后双击右键复位失效）：
+             吸附到半屏时宿主会把侧栏收成抽屉并移出屏幕（sidebarCol 的 right≈0），左侧边界
+             本来就是 0；旧代码在这里直接 return false，--fz3-dock-x/y 不更新，要等还原窗口
+             触发 resize 才重新测量、回到默认位。
+             只有侧栏节点根本还没挂载（启动早期）才继续等；侧栏存在但不占可视区时允许 left=0，
+             默认落位取窗口左缘。 */
+          if (!region.left) {
+            let sidebarMounted = false
+            try { sidebarMounted = !!document.querySelector('[class*="_sidebarCol"]') } catch (e) {}
+            if (!sidebarMounted) return false
+          }
           regionRef.current = region
           if (customPos) {
             const c = clampPos(customPos.x, customPos.y)
@@ -5171,7 +5298,7 @@ html[data-fz3-theme="light"] [class*="_shortcut_"] [class*="_key"]{color:rgba(16
           ? h(
               'div',
               { className: 'fz3-sb-brand', 'aria-hidden': 'true' },
-              h('span', { className: 'fz3-sb-logo', dangerouslySetInnerHTML: { __html: FAIRY_EYE_SVG } }),
+              h('span', { className: 'fz3-sb-logo', dangerouslySetInnerHTML: { __html: eyeSvg('sbbrand') } }),
               h(
                 'span',
                 { className: 'fz3-sb-text' },
